@@ -43,16 +43,36 @@
 {{ end }}
 {{ define "scripts" }}
 <script>
-  document.querySelectorAll('#recipeFilters .pill').forEach(btn => {
+  const filterBtns = Array.from(document.querySelectorAll('#recipeFilters .pill'));
+  const cards = Array.from(document.querySelectorAll('#recipeGrid .recipe-card'));
+
+  const applyFilter = (f) => {
+    const lower = f.toLowerCase();
+    cards.forEach(el => {
+      const tags = (el.dataset.tags || '').toLowerCase();
+      el.style.display = (lower === 'all' || tags.includes(lower)) ? '' : 'none';
+    });
+  };
+
+  const applyHashFilter = () => {
+    const raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().toLowerCase();
+    if (!raw) return;
+    const matchBtn = filterBtns.find(b => b.dataset.filter.toLowerCase() === raw);
+    if (!matchBtn) return;
+    filterBtns.forEach(b => b.classList.remove('active'));
+    matchBtn.classList.add('active');
+    applyFilter(matchBtn.dataset.filter);
+  };
+
+  filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('#recipeFilters .pill').forEach(b => b.classList.remove('active'));
+      filterBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      const f = btn.dataset.filter.toLowerCase();
-      document.querySelectorAll('#recipeGrid .recipe-card').forEach(el => {
-        const tags = (el.dataset.tags || '').toLowerCase();
-        el.style.display = (f === 'all' || tags.includes(f)) ? '' : 'none';
-      });
+      applyFilter(btn.dataset.filter);
     });
   });
+
+  window.addEventListener('hashchange', applyHashFilter);
+  applyHashFilter();
 </script>
 {{ end }}

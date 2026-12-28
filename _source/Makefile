@@ -15,10 +15,10 @@ save:
 	git push
 
 dev: clean
-	$(HUGO) server -D
+	$(HUGO) server -D --renderToMemory
 
 serve: clean
-	$(HUGO) server -D
+	$(HUGO) server -D --renderToMemory
 
 post:
 	$(HUGO) new posts/$(shell date +'%Y_%m_%d_.md')

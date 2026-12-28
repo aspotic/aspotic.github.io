@@ -56,6 +56,8 @@
 {{- range (where site.RegularPages "Section" "photography") -}}
   {{- if in (.Params.categories | default slice) "Travel" -}}
     {{- $p := . -}}
+    {{- $coverRes := resources.Get (strings.TrimPrefix "/" ($p.Params.cover | default "")) -}}
+    {{- if $coverRes -}}
     {{- $tags := $p.Params.tags | default slice -}}
     {{- $capDate := $p.Date -}}
     {{- $model := "" -}}
@@ -63,7 +65,7 @@
     {{- $thumb := $p.Params.cover -}}
     {{- $thumbWebp := $p.Params.cover -}}
     {{- $fullUrl := $p.Params.cover -}}
-    {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+    {{- with $coverRes -}}
       {{- with .Meta -}}
         {{- if not .Date.IsZero -}}
           {{- $capDate = .Date -}}
@@ -159,6 +161,7 @@
       "place" $placeLabel
       "exif" $exifStr
     ) -}}
+    {{- end -}}
   {{- end -}}
 {{- end -}}
 

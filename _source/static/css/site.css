@@ -155,7 +155,8 @@ main { flex: 1; padding: 2.5rem 0 4rem; }
   background: linear-gradient(transparent, rgba(0,0,0,0.72)); color: #fff; font-size: 0.8rem;
   font-weight: 500; opacity: 0; transition: opacity 0.2s ease; text-align: left; z-index: 2;
 }
-.photo-tile:hover .photo-caption, .masonry-item:hover .photo-caption { opacity: 1; }
+.photo-tile:hover .photo-caption, .masonry-item:hover .photo-caption, .home-recipe .photo-caption { opacity: 1; }
+.home-recipe .photo-caption { line-height: 1.25; }
 
 .masonry { column-count: 2; column-gap: 0.75rem; }
 @media (min-width: 768px) { .masonry { column-count: 3; } }
@@ -516,32 +517,6 @@ a.col-group-break:hover {
   .col-photo-grid {
     column-gap: 0.65rem;
     row-gap: 26px;
-  }
-  .home-col-recipes .col-recipe-half {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 0.65rem;
-  }
-  .home-col-recipes .col-recipe-card {
-    flex: 1;
-    min-height: 0;
-    padding: 0.5rem 0.65rem;
-  }
-  .home-col-recipes .col-recipe-card picture {
-    width: 96px;
-    height: 72px;
-  }
-}
-
-@media (min-width: 960px) and (max-width: 1140px) {
-  .home-col-recipes .col-recipe-card {
-    padding: 0.4rem 0.55rem;
-    gap: 0.65rem;
-  }
-  .home-col-recipes .col-recipe-card picture {
-    width: 80px;
-    height: 60px;
   }
 }
 

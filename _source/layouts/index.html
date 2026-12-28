@@ -7,33 +7,28 @@
   {{- end -}}
 {{- end -}}
 
-{{- /* Assign 2 unique non-travel photos per category (rarest-first to avoid duplicates) */ -}}
+{{- /* Compute Photography availability per category */ -}}
 {{- $assignOrder := slice "Aurora" "City" "Water" "Night" "Sky" "Nature" -}}
 {{- $displayOrder := slice "Night" "Sky" "Nature" "Water" "City" "Aurora" -}}
-{{- $catScratch := newScratch -}}
-{{- $usedPhotos := slice -}}
-{{- range $cat := $assignOrder -}}
+{{- $photoAvail := newScratch -}}
+{{- range $cat := $displayOrder -}}
   {{- $catLower := lower $cat -}}
-  {{- $picked := slice -}}
+  {{- $count := 0 -}}
   {{- range $p := $nonTravel -}}
-    {{- if lt (len $picked) 2 -}}
-      {{- if not (in $usedPhotos $p.RelPermalink) -}}
-        {{- $matched := false -}}
-        {{- range ($p.Params.tags | default slice) -}}
-          {{- if eq (lower .) $catLower -}}
-            {{- $matched = true -}}
-          {{- end -}}
-        {{- end -}}
-        {{- if $matched -}}
-          {{- $picked = $picked | append $p -}}
-          {{- $usedPhotos = $usedPhotos | append $p.RelPermalink -}}
-        {{- end -}}
+    {{- $matched := false -}}
+    {{- range ($p.Params.tags | default slice) -}}
+      {{- if eq (lower .) $catLower -}}
+        {{- $matched = true -}}
       {{- end -}}
     {{- end -}}
+    {{- if $matched -}}
+      {{- $count = add $count 1 -}}
+    {{- end -}}
   {{- end -}}
-  {{- $catScratch.Set $cat $picked -}}
+  {{- $photoAvail.Set $cat $count -}}
 {{- end -}}
 
+{{- /* Compute Travel availability per country */ -}}
 {{- $travelData := partial "travel-items.html" . -}}
 {{- $travelItems := $travelData.items -}}
 {{- $otherCountries := slice -}}
@@ -51,7 +46,54 @@
   {{- $orderedCountries = $orderedCountries | append . -}}
 {{- end -}}
 
-{{- /* Even expansion: start Canada min 4 / others min 2, expand lowest-count eligible country by +2 (Canada wins ties) */ -}}
+{{- /* Compute Recipes pools (only recipes with a cover photo appear as homepage tiles) */ -}}
+{{- $allRecipes := where site.RegularPages "Section" "recipes" -}}
+{{- $photoRecipes := slice -}}
+{{- range $allRecipes -}}
+  {{- if .Params.cover -}}
+    {{- $photoRecipes = $photoRecipes | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- $recipeDefs := slice
+  (dict "label" "Dinner" "filter" "Dinner" "match" "dinner")
+  (dict "label" "Side" "filter" "Side" "match" "side")
+  (dict "label" "Bread" "filter" "Bread" "match" "bread")
+  (dict "label" "Dessert" "filter" "Desert" "match" "desert")
+  (dict "label" "Air Fryer" "filter" "Air Fryer" "match" "air fryer")
+-}}
+{{- $recipePoolScratch := newScratch -}}
+{{- $recipeAvailList := slice -}}
+{{- range $def := $recipeDefs -}}
+  {{- $pool := slice -}}
+  {{- range $r := $photoRecipes -}}
+    {{- $matched := false -}}
+    {{- range ($r.Params.tags | default slice) -}}
+      {{- $tl := lower . -}}
+      {{- if or (in $tl $def.match) (and (eq $def.match "desert") (in $tl "dessert")) -}}
+        {{- $matched = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $matched -}}
+      {{- $pool = $pool | append $r -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $recipePoolScratch.Set $def.label $pool -}}
+  {{- if gt (len $pool) 0 -}}
+    {{- $recipeAvailList = $recipeAvailList | append (dict "label" $def.label "filter" $def.filter "avail" (len $pool)) -}}
+  {{- end -}}
+{{- end -}}
+{{- $recipeAssignOrder := sort $recipeAvailList "avail" "asc" -}}
+
+{{- /* Determine minimum slots needed for each column, then match the tallest column evenly */ -}}
+{{- $photoAlloc := newScratch -}}
+{{- $photoTotal := 0 -}}
+{{- range $cat := $displayOrder -}}
+  {{- $avail := $photoAvail.Get $cat | default 0 -}}
+  {{- $init := cond (lt $avail 2) $avail 2 -}}
+  {{- $photoAlloc.Set $cat $init -}}
+  {{- $photoTotal = add $photoTotal $init -}}
+{{- end -}}
+
 {{- $allocScratch := newScratch -}}
 {{- $curTotal := 0 -}}
 {{- range $entry := $orderedCountries -}}
@@ -60,7 +102,74 @@
   {{- $allocScratch.Set $entry.country $init -}}
   {{- $curTotal = add $curTotal $init -}}
 {{- end -}}
-{{- $targetTotal := 12 -}}
+
+{{- $recipeAlloc := newScratch -}}
+{{- $recipeTotal := 0 -}}
+{{- range $entry := $recipeAvailList -}}
+  {{- $init := cond (lt $entry.avail 2) $entry.avail 2 -}}
+  {{- $recipeAlloc.Set $entry.label $init -}}
+  {{- $recipeTotal = add $recipeTotal $init -}}
+{{- end -}}
+
+{{- $targetTotal := $photoTotal -}}
+{{- if gt $curTotal $targetTotal -}}{{- $targetTotal = $curTotal -}}{{- end -}}
+{{- if gt $recipeTotal $targetTotal -}}{{- $targetTotal = $recipeTotal -}}{{- end -}}
+{{- if ne (mod $targetTotal 2) 0 -}}{{- $targetTotal = add $targetTotal 1 -}}{{- end -}}
+
+{{- /* Evenly expand Photography by +2 if shorter than $targetTotal */ -}}
+{{- range seq 12 -}}
+  {{- if lt $photoTotal $targetTotal -}}
+    {{- $bestCat := "" -}}
+    {{- $bestAlloc := 999999 -}}
+    {{- $bestRem := -1 -}}
+    {{- $bestStep := 0 -}}
+    {{- range $cat := $displayOrder -}}
+      {{- $cur := $photoAlloc.Get $cat -}}
+      {{- $avail := $photoAvail.Get $cat -}}
+      {{- if lt $cur $avail -}}
+        {{- $rem := sub $avail $cur -}}
+        {{- if or (lt $cur $bestAlloc) (and (eq $cur $bestAlloc) (gt $rem $bestRem)) -}}
+          {{- $bestAlloc = $cur -}}
+          {{- $bestRem = $rem -}}
+          {{- $bestCat = $cat -}}
+          {{- $bestStep = cond (lt $rem 2) $rem 2 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $bestCat (gt $bestStep 0) -}}
+      {{- $photoAlloc.Set $bestCat (add $bestAlloc $bestStep) -}}
+      {{- $photoTotal = add $photoTotal $bestStep -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Assign unique non-travel photos per category (rarest-first) */ -}}
+{{- $catScratch := newScratch -}}
+{{- $usedPhotos := slice -}}
+{{- range $cat := $assignOrder -}}
+  {{- $catLower := lower $cat -}}
+  {{- $limit := $photoAlloc.Get $cat | default 0 -}}
+  {{- $picked := slice -}}
+  {{- range $p := $nonTravel -}}
+    {{- if lt (len $picked) $limit -}}
+      {{- if not (in $usedPhotos $p.RelPermalink) -}}
+        {{- $matched := false -}}
+        {{- range ($p.Params.tags | default slice) -}}
+          {{- if eq (lower .) $catLower -}}
+            {{- $matched = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $matched -}}
+          {{- $picked = $picked | append $p -}}
+          {{- $usedPhotos = $usedPhotos | append $p.RelPermalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $catScratch.Set $cat $picked -}}
+{{- end -}}
+
+{{- /* Evenly expand Travel by +2 if shorter than $targetTotal (Canada wins ties) */ -}}
 {{- range seq 12 -}}
   {{- if lt $curTotal $targetTotal -}}
     {{- $bestCountry := "" -}}
@@ -92,6 +201,60 @@
     {{- $divMode = "spot" -}}
   {{- end -}}
   {{- $travelGroups = $travelGroups | append (dict "country" $entry.country "count" ($allocScratch.Get $entry.country) "divMode" $divMode) -}}
+{{- end -}}
+
+{{- /* Evenly expand Recipes by +2 if shorter than $targetTotal (tie-break by most remaining) */ -}}
+{{- range seq 12 -}}
+  {{- if lt $recipeTotal $targetTotal -}}
+    {{- $bestLabel := "" -}}
+    {{- $bestAlloc := 999999 -}}
+    {{- $bestRem := -1 -}}
+    {{- $bestStep := 0 -}}
+    {{- range $entry := $recipeAvailList -}}
+      {{- $cur := $recipeAlloc.Get $entry.label -}}
+      {{- if lt $cur $entry.avail -}}
+        {{- $rem := sub $entry.avail $cur -}}
+        {{- if or (lt $cur $bestAlloc) (and (eq $cur $bestAlloc) (gt $rem $bestRem)) -}}
+          {{- $bestAlloc = $cur -}}
+          {{- $bestRem = $rem -}}
+          {{- $bestLabel = $entry.label -}}
+          {{- $bestStep = cond (lt $rem 2) $rem 2 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $bestLabel (gt $bestStep 0) -}}
+      {{- $recipeAlloc.Set $bestLabel (add $bestAlloc $bestStep) -}}
+      {{- $recipeTotal = add $recipeTotal $bestStep -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- /* Assign unique recipes per label group (rarest-first) */ -}}
+{{- $recipePicked := newScratch -}}
+{{- $usedRecipes := slice -}}
+{{- range $entry := $recipeAssignOrder -}}
+  {{- $pool := $recipePoolScratch.Get $entry.label | default slice -}}
+  {{- $limit := $recipeAlloc.Get $entry.label | default 0 -}}
+  {{- $picked := slice -}}
+  {{- range $r := $pool -}}
+    {{- if and (lt (len $picked) $limit) (not (in $usedRecipes $r.RelPermalink)) -}}
+      {{- $picked = $picked | append $r -}}
+      {{- $usedRecipes = $usedRecipes | append $r.RelPermalink -}}
+    {{- end -}}
+  {{- end -}}
+  {{- /* Fallback pass if uniqueness exhausted a small group */ -}}
+  {{- range $r := $pool -}}
+    {{- if lt (len $picked) $limit -}}
+      {{- $alreadyInGroup := false -}}
+      {{- range $picked -}}
+        {{- if eq .RelPermalink $r.RelPermalink -}}{{- $alreadyInGroup = true -}}{{- end -}}
+      {{- end -}}
+      {{- if not $alreadyInGroup -}}
+        {{- $picked = $picked | append $r -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $recipePicked.Set $entry.label $picked -}}
 {{- end -}}
 
 {{- /* Build rotation pools for each visible homepage group */ -}}
@@ -128,6 +291,26 @@
     {{- end -}}
   {{- end -}}
   {{- $homePools.Set (printf "photo:%s" $cat) $poolList -}}
+{{- end -}}
+{{- range $entry := $recipeAvailList -}}
+  {{- $pool := $recipePoolScratch.Get $entry.label | default slice -}}
+  {{- $rList := slice -}}
+  {{- range $r := $pool -}}
+    {{- $thumb := $r.Params.cover -}}
+    {{- $thumbWebp := $r.Params.cover -}}
+    {{- with resources.Get (strings.TrimPrefix "/" $r.Params.cover) -}}
+      {{- $tw := cond (lt .Width 480) .Width 480 -}}
+      {{- $thumb = (.Process (printf "resize %dx jpg q82" $tw)).RelPermalink -}}
+      {{- $thumbWebp = (.Process (printf "resize %dx webp q82" $tw)).RelPermalink -}}
+    {{- end -}}
+    {{- $rList = $rList | append (dict
+      "thumb" $thumb
+      "thumbWebp" $thumbWebp
+      "href" $r.RelPermalink
+      "title" $r.Title
+    ) -}}
+  {{- end -}}
+  {{- $homePools.Set (printf "recipe:%s" $entry.label) $rList -}}
 {{- end -}}
 {{- range $grp := $travelGroups -}}
   {{- $tList := slice -}}
@@ -197,66 +380,33 @@
     <section class="home-col">
       <div class="col-head">
         <h2>Recipes</h2>
-        <a href="/recipes/">All {{ len (where site.RegularPages "Section" "recipes") }} →</a>
+        <a href="/recipes/">All {{ len $allRecipes }} →</a>
       </div>
-      {{- $savoryRecipes := slice -}}
-      {{- $sweetRecipes := slice -}}
-      {{- range (where site.RegularPages "Section" "recipes") -}}
-        {{- $isSweet := false -}}
-        {{- range (.Params.tags | default slice) -}}
-          {{- $tl := lower . -}}
-          {{- if or (eq $tl "desert") (eq $tl "dessert") (eq $tl "sweet") -}}
-            {{- $isSweet = true -}}
+      <div class="home-col-body">
+        {{- $rIdx := 0 -}}
+        {{- range $def := $recipeDefs -}}
+          {{- $grpRecipes := $recipePicked.Get $def.label | default slice -}}
+          {{- if gt (len $grpRecipes) 0 }}
+          <a class="col-group-break" href="{{ printf "/recipes/#%s" (replace $def.filter " " "%20") | safeURL }}"><span>{{ $def.label }}</span></a>
+          <div class="col-photo-grid">
+            {{- range $r := $grpRecipes }}
+            <a class="photo-tile home-recipe" href="{{ $r.RelPermalink }}"
+              data-col="recipes"
+              data-group="recipe:{{ $def.label }}"
+              data-href="{{ $r.RelPermalink }}"
+              data-title="{{ $r.Title }}">
+              {{ partial "responsive-image.html" (dict
+                "page" $r "src" $r.Params.cover "alt" $r.Title
+                "widths" (slice 480 800) "fallbackWidth" 800
+                "sizes" "(max-width: 959px) 50vw, 18vw"
+                "loading" (cond (lt $rIdx 4) "" "lazy")
+              ) }}
+              <span class="photo-caption">{{ $r.Title }}</span>
+            </a>
+            {{- $rIdx = add $rIdx 1 -}}
+            {{- end }}
+          </div>
           {{- end -}}
-        {{- end -}}
-        {{- if $isSweet -}}
-          {{- $sweetRecipes = $sweetRecipes | append . -}}
-        {{- else -}}
-          {{- $savoryRecipes = $savoryRecipes | append . -}}
-        {{- end -}}
-      {{- end }}
-      <div class="home-col-body home-col-recipes">
-        {{- if gt (len $savoryRecipes) 0 }}
-        <div class="col-group-break"><span>Savory</span></div>
-        <div class="col-recipe-half">
-          {{- range $savoryRecipes }}
-          <a class="col-recipe-card" href="{{ .RelPermalink }}">
-            {{ partial "responsive-image.html" (dict
-              "page" . "src" .Params.cover "alt" .Title
-              "widths" (slice 480) "fallbackWidth" 480
-              "sizes" "96px"
-              "loading" "lazy"
-            ) }}
-            <div class="col-recipe-body">
-              <h3>{{ .Title }}</h3>
-              <div class="tag-row">
-                {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
-              </div>
-            </div>
-          </a>
-          {{- end }}
-        </div>
-        {{- end }}
-        {{- if gt (len $sweetRecipes) 0 }}
-        <div class="col-group-break"><span>Sweet</span></div>
-        <div class="col-recipe-half">
-          {{- range $sweetRecipes }}
-          <a class="col-recipe-card" href="{{ .RelPermalink }}">
-            {{ partial "responsive-image.html" (dict
-              "page" . "src" .Params.cover "alt" .Title
-              "widths" (slice 480) "fallbackWidth" 480
-              "sizes" "96px"
-              "loading" "lazy"
-            ) }}
-            <div class="col-recipe-body">
-              <h3>{{ .Title }}</h3>
-              <div class="tag-row">
-                {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
-              </div>
-            </div>
-          </a>
-          {{- end }}
-        </div>
         {{- end }}
       </div>
     </section>
@@ -265,9 +415,9 @@
       <div class="col-head">
         <h2>Travel</h2>
         <div class="col-links">
-          <a href="/travel/#places">By Place</a>
+          <a href="/travel-photos/#places">By Place</a>
           <span class="sep">·</span>
-          <a href="/travel/">All {{ len $travelItems }} →</a>
+          <a href="/travel-photos/">All {{ len $travelItems }} →</a>
         </div>
       </div>
       <div class="home-col-body">
@@ -305,7 +455,7 @@
           {{- end -}}
         {{- end -}}
         {{- if gt (len $picked) 0 }}
-        <a class="col-group-break" href="{{ printf "/travel/#places/%s" (replace $country " " "%20") | safeURL }}"><span>{{ $country }}</span></a>
+        <a class="col-group-break" href="{{ printf "/travel-photos/#places/%s" (replace $country " " "%20") | safeURL }}"><span>{{ $country }}</span></a>
         <div class="col-photo-grid">
           {{- range $it := $picked }}
           <button class="photo-tile home-photo" type="button"
@@ -382,6 +532,8 @@
   const hlbPrev = document.getElementById('hlbPrev');
   const hlbNext = document.getElementById('hlbNext');
   const allBtns = Array.from(document.querySelectorAll('.home-photo'));
+  const allRecipes = Array.from(document.querySelectorAll('.home-recipe'));
+  const allTiles = Array.from(document.querySelectorAll('.home-photo, .home-recipe'));
 
   let currentList = [];
   let curIdx = 0;
@@ -444,22 +596,22 @@
     });
   }
 
-  // Periodically crossfade eligible homepage tiles through their own group's photos
+  // Periodically crossfade eligible homepage tiles through their own group's items
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pools = (window.__HOME_POOLS__ && typeof window.__HOME_POOLS__ === 'object') ? window.__HOME_POOLS__ : {};
   if (!prefersReducedMotion) {
     const groupCounts = new Map();
-    allBtns.forEach(b => {
+    allTiles.forEach(b => {
       const g = b.dataset.group;
       groupCounts.set(g, (groupCounts.get(g) || 0) + 1);
     });
-    const eligibleBtns = allBtns.filter(b => {
+    const eligibleTiles = allTiles.filter(b => {
       const g = b.dataset.group;
       const pool = Array.isArray(pools[g]) ? pools[g] : [];
       return pool.length > (groupCounts.get(g) || 0);
     });
 
-    if (eligibleBtns.length > 0) {
+    if (eligibleTiles.length > 0) {
       const groupCursor = new Map();
       const shuffle = (arr) => {
         const out = arr.slice();
@@ -470,16 +622,18 @@
         return out;
       };
 
-      const buildQueue = (lastBtn) => {
-        const photoBtns = shuffle(eligibleBtns.filter(b => b.dataset.col === 'photography'));
-        const travelBtns = shuffle(eligibleBtns.filter(b => b.dataset.col === 'travel'));
+      const buildQueue = (lastEl) => {
+        const photoEls = shuffle(eligibleTiles.filter(b => b.dataset.col === 'photography'));
+        const recipeEls = shuffle(eligibleTiles.filter(b => b.dataset.col === 'recipes'));
+        const travelEls = shuffle(eligibleTiles.filter(b => b.dataset.col === 'travel'));
         const mixed = [];
-        const maxLen = Math.max(photoBtns.length, travelBtns.length);
+        const maxLen = Math.max(photoEls.length, recipeEls.length, travelEls.length);
         for (let i = 0; i < maxLen; i++) {
-          if (i < photoBtns.length) mixed.push(photoBtns[i]);
-          if (i < travelBtns.length) mixed.push(travelBtns[i]);
+          if (i < photoEls.length) mixed.push(photoEls[i]);
+          if (i < recipeEls.length) mixed.push(recipeEls[i]);
+          if (i < travelEls.length) mixed.push(travelEls[i]);
         }
-        if (mixed.length > 1 && lastBtn && mixed[0] === lastBtn) {
+        if (mixed.length > 1 && lastEl && mixed[0] === lastEl) {
           const first = mixed.shift();
           mixed.push(first);
         }
@@ -487,10 +641,12 @@
       };
 
       let queue = buildQueue(null);
-      let lastBtn = null;
-      const pendingFulls = new Set();
+      let lastEl = null;
+      const pendingKeys = new Set();
 
-      const visibleFullSet = () => new Set(allBtns.map(b => b.dataset.full));
+      const itemKey = (it) => it.full || it.href;
+      const tileKey = (el) => el.dataset.col === 'recipes' ? el.dataset.href : el.dataset.full;
+      const visibleKeys = () => new Set(allTiles.map(tileKey).filter(Boolean));
 
       const pickNextForGroup = (groupKey, inUse) => {
         const pool = pools[groupKey] || [];
@@ -499,7 +655,8 @@
         for (let offset = 0; offset < pool.length; offset++) {
           const idx = (start + offset) % pool.length;
           const cand = pool[idx];
-          if (cand && cand.full && !inUse.has(cand.full) && !pendingFulls.has(cand.full)) {
+          const k = cand ? itemKey(cand) : '';
+          if (cand && k && !inUse.has(k) && !pendingKeys.has(k)) {
             groupCursor.set(groupKey, (idx + 1) % pool.length);
             return cand;
           }
@@ -509,38 +666,39 @@
 
       const stepFade = () => {
         if (dialog.open || document.hidden) return;
-        if (!queue.length) queue = buildQueue(lastBtn);
+        if (!queue.length) queue = buildQueue(lastEl);
 
         let target = null;
         let nextItem = null;
-        const inUse = visibleFullSet();
+        const inUse = visibleKeys();
 
         for (let tries = 0; tries < queue.length; tries++) {
-          const candBtn = queue.shift();
-          if (!candBtn || candBtn.dataset.fading === '1' || candBtn.matches(':hover') || document.activeElement === candBtn) {
-            queue.push(candBtn);
+          const candEl = queue.shift();
+          if (!candEl || candEl.dataset.fading === '1' || candEl.matches(':hover') || document.activeElement === candEl) {
+            queue.push(candEl);
             continue;
           }
-          const candItem = pickNextForGroup(candBtn.dataset.group, inUse);
+          const candItem = pickNextForGroup(candEl.dataset.group, inUse);
           if (candItem) {
-            target = candBtn;
+            target = candEl;
             nextItem = candItem;
             break;
           }
-          queue.push(candBtn);
+          queue.push(candEl);
         }
         if (!target || !nextItem) return;
 
-        lastBtn = target;
+        const key = itemKey(nextItem);
+        lastEl = target;
         target.dataset.fading = '1';
-        pendingFulls.add(nextItem.full);
+        pendingKeys.add(key);
         const srcUrl = nextItem.thumbWebp || nextItem.thumb;
         const preload = new Image();
         preload.src = srcUrl;
 
         const runSwap = () => {
-          pendingFulls.delete(nextItem.full);
-          if (dialog.open || document.hidden || target.matches(':hover') || visibleFullSet().has(nextItem.full)) {
+          pendingKeys.delete(key);
+          if (dialog.open || document.hidden || target.matches(':hover') || visibleKeys().has(key)) {
             delete target.dataset.fading;
             return;
           }
@@ -552,11 +710,17 @@
           if (caption) target.insertBefore(incoming, caption);
           else target.appendChild(incoming);
 
-          target.dataset.full = nextItem.full;
-          target.dataset.title = nextItem.title;
-          target.dataset.date = nextItem.date;
-          target.dataset.place = nextItem.place || '';
-          target.dataset.exif = nextItem.exif || '';
+          if (target.dataset.col === 'recipes') {
+            target.href = nextItem.href;
+            target.dataset.href = nextItem.href;
+            target.dataset.title = nextItem.title;
+          } else {
+            target.dataset.full = nextItem.full;
+            target.dataset.title = nextItem.title;
+            target.dataset.date = nextItem.date;
+            target.dataset.place = nextItem.place || '';
+            target.dataset.exif = nextItem.exif || '';
+          }
           if (caption) caption.textContent = nextItem.title;
 
           void incoming.offsetWidth;
@@ -585,7 +749,7 @@
         };
 
         const cancelSwap = () => {
-          pendingFulls.delete(nextItem.full);
+          pendingKeys.delete(key);
           delete target.dataset.fading;
         };
 
