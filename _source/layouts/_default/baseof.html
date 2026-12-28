@@ -56,7 +56,8 @@
   </script>
   <link rel="stylesheet" href="/css/site.css">
 </head>
-<body>
+<body{{ if .IsHome }} class="is-home"{{ end }}>
+  {{- if not .IsHome }}
   <header class="topbar">
     <div class="wrap topbar-inner">
       <a class="brand" href="/">
@@ -75,11 +76,11 @@
       </nav>
     </div>
   </header>
+  {{- end }}
   <main>{{ block "main" . }}{{ end }}</main>
   <footer class="site-footer">
     <div class="wrap">
       <span>© 2019–2026 Adam Knox</span>
-      <span>Photography · Travel · Recipes{{ if site.Params.enableSoftware }} · Software{{ end }}</span>
     </div>
   </footer>
   <script>

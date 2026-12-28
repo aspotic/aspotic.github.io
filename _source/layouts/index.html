@@ -328,16 +328,21 @@
   {{- $homePools.Set (printf "travel:%s" $grp.country) $tList -}}
 {{- end -}}
 
-<div class="wrap">
-  <section class="home-intro">
-    <h1>Adam Knox</h1>
-    <p>{{ if site.Params.enableSoftware }}Photography from the road, tested recipes, and software engineering notes.{{ else }}Photography, travel, and tested recipes.{{ end }}</p>
-  </section>
+<aside class="home-rail" aria-label="Site identity">
+  <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
+  <h1 class="home-rail-name">Adam Knox</h1>
+  <span class="home-rail-sep" aria-hidden="true"></span>
+  <div class="home-rail-actions">
+    <a href="/about/">About</a>
+    <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
+  </div>
+</aside>
 
+<div class="wrap">
   <div class="home-columns">
     <section class="home-col">
       <div class="col-head">
-        <h2>Photography</h2>
+        <h2><a href="/photography/">Photography</a></h2>
         <a href="/photography/">All {{ len $nonTravel }} →</a>
       </div>
       <div class="home-col-body">
@@ -379,7 +384,7 @@
 
     <section class="home-col">
       <div class="col-head">
-        <h2>Recipes</h2>
+        <h2><a href="/recipes/">Recipes</a></h2>
         <a href="/recipes/">All {{ len $allRecipes }} →</a>
       </div>
       <div class="home-col-body">
@@ -413,7 +418,7 @@
 
     <section class="home-col">
       <div class="col-head">
-        <h2>Travel</h2>
+        <h2><a href="/travel-photos/">Travel</a></h2>
         <div class="col-links">
           <a href="/travel-photos/#places">By Place</a>
           <span class="sep">·</span>
