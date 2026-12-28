@@ -442,6 +442,7 @@
 
       let queue = buildQueue(null);
       let lastBtn = null;
+      const pendingFulls = new Set();
 
       const visibleFullSet = () => new Set(allBtns.map(b => b.dataset.full));
 
@@ -452,7 +453,7 @@
         for (let offset = 0; offset < pool.length; offset++) {
           const idx = (start + offset) % pool.length;
           const cand = pool[idx];
-          if (cand && cand.full && !inUse.has(cand.full)) {
+          if (cand && cand.full && !inUse.has(cand.full) && !pendingFulls.has(cand.full)) {
             groupCursor.set(groupKey, (idx + 1) % pool.length);
             return cand;
           }
@@ -486,11 +487,13 @@
 
         lastBtn = target;
         target.dataset.fading = '1';
+        pendingFulls.add(nextItem.full);
         const srcUrl = nextItem.thumbWebp || nextItem.thumb;
         const preload = new Image();
         preload.src = srcUrl;
 
         const runSwap = () => {
+          pendingFulls.delete(nextItem.full);
           if (dialog.open || document.hidden || target.matches(':hover') || visibleFullSet().has(nextItem.full)) {
             delete target.dataset.fading;
             return;
@@ -535,15 +538,20 @@
           setTimeout(finalize, 1050);
         };
 
+        const cancelSwap = () => {
+          pendingFulls.delete(nextItem.full);
+          delete target.dataset.fading;
+        };
+
         if (typeof preload.decode === 'function') {
-          preload.decode().then(runSwap).catch(() => { delete target.dataset.fading; });
+          preload.decode().then(runSwap).catch(cancelSwap);
         } else {
           preload.onload = runSwap;
-          preload.onerror = () => { delete target.dataset.fading; };
+          preload.onerror = cancelSwap;
         }
       };
 
-      setInterval(stepFade, 3200);
+      setInterval(stepFade, 800);
     }
   }
 </script>
