@@ -1,4 +1,4 @@
-HUGO ?= docker run --rm -it -v $$(cd .. && pwd):/repo --workdir /repo/_source -p 1313:1313 klakegg/hugo:latest
+HUGO ?= $(shell command -v hugo 2>/dev/null || echo "docker run --rm -it -v $$(cd .. && pwd):/repo --workdir /repo/_source -p 1313:1313 hugomods/hugo:std-exts hugo")
 
 all: build save
 
@@ -21,4 +21,4 @@ serve: clean
 	$(HUGO) server
 
 post:
-	$(HUGO) new post/$(shell date +'%y_%m_%d_.md')
+	$(HUGO) new posts/$(shell date +'%Y_%m_%d_.md')

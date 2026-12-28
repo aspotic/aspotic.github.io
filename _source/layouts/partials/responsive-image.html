@@ -1,0 +1,69 @@
+{{- $src := .src -}}
+{{- $alt := .alt | default "" -}}
+{{- $class := .class | default "" -}}
+{{- $sizes := .sizes | default "100vw" -}}
+{{- $widths := .widths | default (slice 480 800) -}}
+{{- $fallbackWidth := .fallbackWidth | default 800 -}}
+{{- $loading := .loading | default "" -}}
+{{- $fetchpriority := .fetchpriority | default "" -}}
+{{- $page := .page -}}
+
+{{- if eq $fetchpriority "high" -}}
+  {{- $loading = "" -}}
+{{- end -}}
+
+{{- $img := false -}}
+{{- with $page -}}
+  {{- with .Resources.Get $src -}}
+    {{- $img = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if not $img -}}
+  {{- $cleanPath := strings.TrimPrefix "/" $src -}}
+  {{- with resources.Get $cleanPath -}}
+    {{- $img = . -}}
+  {{- end -}}
+{{- end -}}
+
+{{- if and $img (partial "should-process-image.html" $img) -}}
+  {{- $srcset := slice -}}
+  {{- range $w := $widths -}}
+    {{- if le $w $img.Width -}}
+      {{- $resized := $img.Process (printf "resize %dx webp q82" $w) -}}
+      {{- $srcset = $srcset | append (printf "%s %dw" $resized.RelPermalink $resized.Width) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $srcset -}}
+    {{- $full := $img.Process "webp q82" -}}
+    {{- $srcset = $srcset | append (printf "%s %dw" $full.RelPermalink $full.Width) -}}
+  {{- end -}}
+
+  {{- $fbW := $fallbackWidth -}}
+  {{- if gt $fbW $img.Width -}}
+    {{- $fbW = $img.Width -}}
+  {{- end -}}
+  {{- $fallback := $img.Process (printf "resize %dx jpg q82" $fbW) -}}
+
+  <picture>
+    <source type="image/webp" srcset="{{ delimit $srcset ", " }}" sizes="{{ $sizes }}" />
+    <img
+      src="{{ $fallback.RelPermalink }}"
+      alt="{{ $alt }}"
+      width="{{ $fallback.Width }}"
+      height="{{ $fallback.Height }}"
+      {{- with $class }} class="{{ . }}"{{ end }}
+      decoding="async"
+      {{- with $loading }} loading="{{ . }}"{{ end }}
+      {{- if eq $fetchpriority "high" }} fetchpriority="high"{{ end }}
+    />
+  </picture>
+{{- else -}}
+  <img
+    src="{{ $src }}"
+    alt="{{ $alt }}"
+    {{- with $class }} class="{{ . }}"{{ end }}
+    decoding="async"
+    {{- with $loading }} loading="{{ . }}"{{ end }}
+    {{- if eq $fetchpriority "high" }} fetchpriority="high"{{ end }}
+  />
+{{- end -}}

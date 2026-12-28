@@ -1,0 +1,8 @@
+socials = [
+  { href = "https://github.com/aspotic", target = "_blank", icon = "logo-github", title = "GitHub" },
+  { href = "https://www.linkedin.com/in/adam-knox-4b86787b/", target = "_blank", icon = "logo-linkedin", title = "LinkedIn" },
+  { href = "https://stackoverflow.com/users/1679299/aspotic", target = "_blank", icon = "logo-stackoverflow", title = "Stack Overflow" },
+  { href = "https://www.instagram.com/aspotic/", target = "_blank", icon = "logo-instagram", title = "Instagram" },
+  { href = "https://www.youtube.com/channel/UC6ffMUc8CA1MJA3JTsU-ZbA", target = "_blank", icon = "logo-youtube", title = "YouTube" },
+  { href = "https://facebook.com/Adam.R.Knox", target = "_blank", icon = "logo-facebook", title = "Facebook" },
+]

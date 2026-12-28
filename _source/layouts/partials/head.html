@@ -1,0 +1,116 @@
+{{ with site.Params.favicon }}
+  {{ if hasPrefix . "<link" }}
+    {{ . | safeHTML }}
+  {{ else }}
+    <link href="{{ . | relURL }}" rel="icon" type="image/x-icon" />
+  {{ end }}
+{{ end }}
+
+{{ $canonical := .Permalink }}
+{{ with .Store.Get "dreamPaginator" }}
+  {{ if gt .PageNumber 1 }}
+    {{ $canonical = .URL | absURL }}
+  {{ end }}
+{{ end }}
+<link rel="canonical" href="{{ $canonical }}" />
+
+{{ if and .IsSection (eq .Section "search") }}
+<meta name="robots" content="noindex" />
+{{ end }}
+
+{{ $desc := "" }}
+{{ if eq .Type "posts" }}
+<!-- Page Author & Description -->
+{{ $desc = (or .Description .Summary) | plainify }}
+<meta name="author" content="{{ if isset .Params "author" }}{{ .Params.author }}{{ else }}{{ site.Params.author }}{{ end }}" />
+<meta name="description" content="{{ $desc }}" />
+
+<!-- Keywords -->
+{{- $keywords := slice }}
+{{- with .Keywords }}
+  {{- $keywords = . }}
+{{- else }}
+  {{- range .GetTerms "tags" }}
+    {{- $keywords = $keywords | append .Title }}
+  {{- else }}
+    {{- range $taxonomy, $_ := site.Taxonomies }}
+      {{- range $.GetTerms $taxonomy }}
+        {{- $keywords = $keywords | append .Title }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+<meta name="keywords" content="{{ delimit $keywords `,` }}">
+{{ else }}
+<!-- Site Author & Description -->
+<meta name="author" content="{{ site.Params.author }}" />
+{{ if and .IsPage (eq . (site.GetPage "/about")) }}
+  {{ $desc = (or .Description .Summary site.Params.description) | plainify }}
+{{ else }}
+  {{ $desc = (or .Description site.Params.description) | plainify }}
+{{ end }}
+<meta name="description" content="{{ $desc }}" />
+{{ end }}
+
+<!-- Site Generator -->
+{{ hugo.Generator }}
+
+<!-- Open Graph -->
+{{ $openGraph := partial "opengraph.html" . }}
+{{ if ne $canonical .Permalink }}
+  {{ $original := printf `property="og:url" content=%q` .Permalink }}
+  {{ $current := printf `property="og:url" content=%q` $canonical }}
+  {{ $openGraph = replace $openGraph $original $current 1 | safeHTML }}
+{{ end }}
+{{ $openGraph }}
+
+{{ $ogImg := false }}
+{{ if and .Params.cover (not .Params.images) }}
+  {{ $coverRes := .Resources.Get .Params.cover }}
+  {{ if not $coverRes }}
+    {{ $coverRes = resources.Get (strings.TrimPrefix "/" .Params.cover) }}
+  {{ end }}
+  {{ if and $coverRes (partial "should-process-image.html" $coverRes) }}
+    {{ $ogW := 1200 }}
+    {{ if lt $coverRes.Width $ogW }}
+      {{ $ogW = $coverRes.Width }}
+    {{ end }}
+    {{ $ogImg = $coverRes.Process (printf "resize %dx jpg q82" $ogW) }}
+  {{ end }}
+{{ end }}
+
+{{ if $ogImg }}
+<meta property="og:image" content="{{ $ogImg.Permalink }}" />
+<meta property="og:image:width" content="{{ $ogImg.Width }}" />
+<meta property="og:image:height" content="{{ $ogImg.Height }}" />
+<!-- Twitter Cards -->
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{{ .Title }}" />
+<meta name="twitter:description" content="{{ $desc }}" />
+<meta name="twitter:image" content="{{ $ogImg.Permalink }}" />
+{{ else }}
+<!-- Twitter Cards -->
+{{ template "_internal/twitter_cards.html" . }}
+{{ end }}
+
+{{ $outputCss := resources.Get "css/output.css" }}
+{{ if hugo.IsProduction }}
+  {{ $outputCss = $outputCss | minify }}
+{{ end }}
+<link rel="stylesheet" href="{{ $outputCss.RelPermalink }}" />
+
+{{ if or site.Params.backgroundImage site.Params.backgroundImageDark }}
+<style>
+{{ if site.Params.backgroundImage }}
+#dream-global-bg {
+  background-image: url({{ site.Params.backgroundImage | relURL }});
+}
+{{ end }}
+
+{{ if site.Params.backgroundImageDark }}
+html.dark #dream-global-bg {
+  background-image: url({{ site.Params.backgroundImageDark | relURL }});
+}
+{{ end }}
+</style>
+{{ end }}

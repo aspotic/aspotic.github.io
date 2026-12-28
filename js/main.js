@@ -1,1 +1,64 @@
-"use strict";$(document).ready(function(){var e,a=$("body").overlayScrollbars({className:(window.backgroundDark||window.backgroundImageDark?"y"===localStore.getItem("hugo-theme-dream-is-dark"):window.darkNav)?"os-theme-light":"os-theme-dark",scrollbars:{autoHide:"scroll",clickScrolling:!0}}).overlayScrollbars();window.fixedNav&&(e=$(".dream-nav"),a.options("callbacks.onScroll",function(){var a=this.scroll().position.y,o=$(".fake-dream-nav");0<a?(e.addClass("fixed").css("background","y"===window.isDark?window.backgroundDark:window.background),$(".dream-single-aside").css("top",54),o.length||$('<div class="fake-dream-nav" />').css("height",54).insertBefore(e)):(e.removeClass("fixed").css("background","unset"),$(".dream-single-aside").css("top",0),o.remove())})),window.overlayScrollbarsInstance=a,$(".dream-flip-toggle").click(function(){$(".flip-container").toggleClass("flip-it")})});
+document.addEventListener('alpine:init', () => {
+  Alpine.store('darkMode', {
+    init() {
+      const isDark = window.localStorage.getItem('hugo-theme-dream-is-dark');
+      this.on = isDark || 'auto';
+      this.systemDark = this.mql.matches;
+      this.mql.addEventListener('change', event => {
+        this.systemDark = event.matches;
+        this.changeSyntaxHighlightingTheme();
+        this.setThemeForUtterances();
+      });
+      window.addEventListener('message', event => {
+        const utterances = document.querySelector('iframe.utterances-frame');
+        if (event.origin === 'https://utteranc.es' && event.source === utterances?.contentWindow && event.data?.type === 'resize') {
+          this.setThemeForUtterances();
+        }
+      });
+      this.setThemeForUtterances();
+    },
+    mql: window.matchMedia('(prefers-color-scheme: dark)'),
+    on: 'n',
+    systemDark: false,
+    isDark() {
+      return this.on === 'auto' ? this.systemDark : this.on === 'y';
+    },
+    theme() {
+      return this.isDark() ? window.darkTheme : window.lightTheme;
+    },
+    iconMap: {
+      n: 'sunny',
+      y: 'moon',
+      auto: 'desktop'
+    },
+    icon() {
+      return this.iconMap[this.on];
+    },
+    toggle(status) {
+      this.on = status;
+      if (status === 'auto') {
+        window.localStorage.removeItem('hugo-theme-dream-is-dark');
+      } else {
+        window.localStorage.setItem('hugo-theme-dream-is-dark', status);
+      }
+      this.setThemeForUtterances();
+      this.changeSyntaxHighlightingTheme();
+    },
+    changeSyntaxHighlightingTheme() {
+      const stylesheet = document.querySelector('link[data-custom-syntax-highlighting]');
+      if (stylesheet) {
+        const customSyntaxHighlightingUrl = this.isDark() ? window.customSyntaxHighlighting.dark : window.customSyntaxHighlighting.light;
+        stylesheet.setAttribute('href', customSyntaxHighlightingUrl);
+      }
+    },
+    setThemeForUtterances() {
+      const utterances = document.querySelector('iframe.utterances-frame');
+      if (utterances) {
+        utterances.contentWindow.postMessage({
+          type: 'set-theme',
+          theme: this.isDark() ? 'github-dark' : 'github-light'
+        }, 'https://utteranc.es');
+      }
+    }
+  });
+});

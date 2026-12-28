@@ -1,0 +1,71 @@
+{{- $page := .page -}}
+{{- $index := 4 -}}
+{{- if isset . "index" -}}
+  {{- $index = .index -}}
+{{- end -}}
+{{- $loading := "" -}}
+{{- $fetchpriority := "" -}}
+{{- if eq $index 0 -}}
+  {{- $fetchpriority = "high" -}}
+{{- else if ge $index 4 -}}
+  {{- $loading = "lazy" -}}
+{{- end -}}
+
+<div class="card bg-base-100 hover:bg-base-content/10 shadow-xl cursor-pointer dark:border dark:border-base-content/30">
+  {{ if $page.Params.cover }}
+  <figure>
+    {{ partial "responsive-image.html" (dict
+      "page" $page
+      "src" $page.Params.cover
+      "alt" $page.Title
+      "widths" (slice 480 800)
+      "fallbackWidth" 800
+      "sizes" "(max-width: 767px) 100vw, (max-width: 1023px) 50vw, (max-width: 1279px) 33vw, 25vw"
+      "loading" $loading
+      "fetchpriority" $fetchpriority
+    ) }}
+  </figure>
+  {{ else if not site.Params.noDefaultSummaryCover }}
+  <figure>
+    {{ with resources.Get (printf "images/default%d.jpg" (index (seq 4 | shuffle) 0)) }}
+    {{ $webp := .Process "webp" }}
+    <picture>
+      <source srcset="{{ $webp.RelPermalink }}" type="image/webp" />
+      <img src="{{ .RelPermalink }}" alt="{{ $page.Title }}" width="{{ .Width }}" height="{{ .Height }}" decoding="async"{{ with $loading }} loading="{{ . }}"{{ end }}{{ if eq $fetchpriority "high" }} fetchpriority="high"{{ end }} />
+    </picture>
+    {{ end }}
+  </figure>
+  {{ end }}
+
+  <div class="card-body">
+    <h2 class="card-title">
+      <a class="after:absolute after:inset-0" href="{{ $page.RelPermalink }}">{{ $page.Title }}</a>
+    </h2>
+
+    <p class="date text-base-content/60">
+      {{ if site.Params.Experimental.jsDate }}
+        <span data-format="luxon">{{ $page.Date.Format "2006-01-02T15:04:05Z07:00" }}</span>
+      {{ else }}
+        {{ $page.Date | time.Format ":date_full" }}
+      {{ end }}
+    </p>
+
+    <p class="[&_a]:font-medium [&_a]:underline z-10">
+      {{- or $page.Description ($page.Summary | replaceRE "^<p>" "" | replaceRE "</p>$" "" | emojify | safeHTML) -}}
+    </p>
+
+    {{ $hasAuthor := or $page.Params.author site.Params.author }}
+    <div class="card-actions justify-between items-center mt-4">
+      {{ if and $hasAuthor (not site.Params.hideAuthorInSummary) }}
+        {{ partial "author.html" (dict "Params" $page.Params "template" "summary") }}
+      {{ end }}
+
+      {{ if gt $page.WordCount 0 }}
+      <div class="flex items-center">
+        <ion-icon name="time" class="me-1"></ion-icon>
+        <span>{{ $page.ReadingTime }}{{ T "minuteRead" $page.ReadingTime }}</span>
+      </div>
+      {{ end }}
+    </div>
+  </div>
+</div>

@@ -1,9 +1,16 @@
-<!-- raw html -->
-<div style="width: 100%; overflow: auto;">
-    <div style="float: left; display: block; width: 60%">
-        {{ .Inner | markdownify }}
-    </div>
-    <div style="float: right; width: 32%; margin: 3%">
-        <img src="{{ .Get 0 }}" />
-    </div>
+<div class="photolist">
+  <div class="photolist-content">
+    {{ .Inner | markdownify }}
   </div>
+  <div class="photolist-media">
+    {{ partial "responsive-image.html" (dict
+      "page" .Page
+      "src" (.Get 0)
+      "alt" (or (.Get 1) "")
+      "widths" (slice 480 800)
+      "fallbackWidth" 800
+      "sizes" "(max-width: 639px) 100vw, 35vw"
+      "loading" "lazy"
+    ) }}
+  </div>
+</div>

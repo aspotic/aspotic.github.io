@@ -1,0 +1,46 @@
+baseURL = "https://www.adamknox.ca/"
+publishDir = ".."
+defaultContentLanguage = "en"
+locale = "en"
+title = "Adam Knox"
+theme = "dream"
+enableRobotsTXT = true
+
+[pagination]
+  pagerSize = 24
+
+[permalinks]
+  [permalinks.page]
+    posts = "/post/:sections[1:]/:year/:month/:slugorcontentbasename/"
+
+[params]
+  lightTheme = "emerald"
+  darkTheme = "forest"
+
+  author = "Adam Knox"
+  description = "Software development, photography, and recipes by Adam Knox."
+  avatar = "/img/adam_avatar.jpeg"
+  headerTitle = "Adam Knox"
+  motto = "Have a great day!"
+
+  email = "contact@adamknox.ca"
+  rss = true
+  siteStartYear = 2019
+  favicon = "/favicon.ico"
+
+  stickyNav = true
+  showTableOfContents = true
+  showPostTaxonomies = true
+  showSummaryCoverInPost = true
+  imageZoomableInPost = true
+  showPrevNextPost = true
+
+  [params.advanced]
+    customCSS = ["css/custom.css"]
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = true
+    [markup.goldmark.parser.attribute]
+      block = true

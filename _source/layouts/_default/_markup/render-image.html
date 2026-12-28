@@ -1,0 +1,21 @@
+{{- $src := .Destination -}}
+{{- $alt := .PlainText | default "" -}}
+{{- $page := .PageInner -}}
+{{- $imgPartial := partial "responsive-image.html" (dict
+  "page" $page
+  "src" $src
+  "alt" $alt
+  "widths" (slice 480 800 1400)
+  "fallbackWidth" 1200
+  "sizes" "(max-width: 1023px) 100vw, 50vw"
+  "loading" "lazy"
+) -}}
+
+{{- if .IsBlock -}}
+  <figure>
+    {{ $imgPartial }}
+    {{- with .Title }}<figcaption class="text-sm italic text-center mt-2">{{ . }}</figcaption>{{ end -}}
+  </figure>
+{{- else -}}
+  {{ $imgPartial }}
+{{- end -}}

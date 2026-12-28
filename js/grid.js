@@ -1,1 +1,15 @@
-"use strict";$(document).ready(function(){var e;(e=$(".dream-grid").masonry({itemSelector:".dream-column"})).imagesLoaded().progress(function(){return e.masonry("layout")}),window.hasTwitterEmbed&&window.twttr.ready(function(r){return r.events.bind("loaded",function(){return e.masonry("layout")})})});
+function initGrid() {
+  if (typeof Masonry !== 'function' || typeof imagesLoaded !== 'function') {
+    return;
+  }
+  document.querySelectorAll('.dream-grid').forEach(grid => {
+    const msnry = new Masonry(grid, {
+      itemSelector: '.dream-column',
+      originLeft: getComputedStyle(grid).direction !== 'rtl'
+    });
+    imagesLoaded(grid).on('progress', () => {
+      msnry.layout();
+    });
+  });
+}
+initGrid();

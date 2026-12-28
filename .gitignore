@@ -1,2 +1,6 @@
 .claude
 .DS_Store
+**/.DS_Store
+_source/.hugo_build.lock
+_source/resources/
+_site/
