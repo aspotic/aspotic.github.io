@@ -329,9 +329,10 @@
 {{- end -}}
 
 <aside class="home-rail" aria-label="Site identity">
-  <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
+  <a class="home-rail-avatar-link" href="/about/" aria-label="About Adam Knox" title="About Adam Knox">
+    <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
+  </a>
   <h1 class="home-rail-name">Adam Knox</h1>
-  <span class="home-rail-sep" aria-hidden="true"></span>
   <div class="home-rail-actions">
     <a href="/about/">About</a>
     <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
@@ -341,9 +342,11 @@
 <div class="wrap">
   <div class="home-columns">
     <section class="home-col">
-      <div class="col-head">
-        <h2><a href="/photography/">Photography</a></h2>
-        <a href="/photography/">All {{ len $nonTravel }} →</a>
+      <div class="col-head-wrap">
+        <div class="col-head">
+          <h2><a href="/photography/">Photography</a></h2>
+          <a href="/photography/">All {{ len $nonTravel }} <span class="col-arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
       <div class="home-col-body">
         {{- $pIdx := 0 -}}
@@ -383,9 +386,11 @@
     </section>
 
     <section class="home-col">
-      <div class="col-head">
-        <h2><a href="/recipes/">Recipes</a></h2>
-        <a href="/recipes/">All {{ len $allRecipes }} →</a>
+      <div class="col-head-wrap">
+        <div class="col-head">
+          <h2><a href="/recipes/">Recipes</a></h2>
+          <a href="/recipes/">All {{ len $allRecipes }} <span class="col-arrow" aria-hidden="true">→</span></a>
+        </div>
       </div>
       <div class="home-col-body">
         {{- $rIdx := 0 -}}
@@ -417,12 +422,14 @@
     </section>
 
     <section class="home-col">
-      <div class="col-head">
-        <h2><a href="/travel-photos/">Travel</a></h2>
-        <div class="col-links">
-          <a href="/travel-photos/#places">By Place</a>
-          <span class="sep">·</span>
-          <a href="/travel-photos/">All {{ len $travelItems }} →</a>
+      <div class="col-head-wrap">
+        <div class="col-head">
+          <h2><a href="/travel-photos/">Travel</a></h2>
+          <div class="col-links">
+            <a href="/travel-photos/#places">By Place</a>
+            <span class="sep">·</span>
+            <a href="/travel-photos/">All {{ len $travelItems }} <span class="col-arrow" aria-hidden="true">→</span></a>
+          </div>
         </div>
       </div>
       <div class="home-col-body">
@@ -489,9 +496,11 @@
 
     {{ if site.Params.enableSoftware }}
     <section class="home-col">
-      <div class="col-head">
-        <h2>Software</h2>
-        <a href="/software/">View all →</a>
+      <div class="col-head-wrap">
+        <div class="col-head">
+          <h2>Software</h2>
+          <a href="/software/">View all →</a>
+        </div>
       </div>
       <div class="article-list">
         {{ range (where site.RegularPages "Section" "software") }}
