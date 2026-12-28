@@ -188,10 +188,15 @@ main { flex: 1; padding: 2.5rem 0 4rem; }
 .recipe-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); color: var(--text); }
 .recipe-card picture { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; flex-shrink: 0; }
 .recipe-card picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recipe-card-placeholder {
+  width: 100%; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center;
+  background: var(--surface-subtle); color: var(--muted); font-size: 0.85rem; flex-shrink: 0;
+}
 .recipe-card-body { padding: 0.95rem 1.05rem 1.05rem; }
 .recipe-card-body h3 { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .mini-tag { font-size: 0.72rem; color: var(--muted); background: var(--surface-subtle); padding: 0.15rem 0.5rem; border-radius: 999px; }
+.mini-tag.draft-tag { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 
 .article-list { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
 .article-row { display: flex; flex-direction: column; gap: 0.3rem; padding: 1.15rem 0; border-bottom: 1px solid var(--border); }

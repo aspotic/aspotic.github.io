@@ -18,7 +18,7 @@ dev: clean
 	$(HUGO) server -D
 
 serve: clean
-	$(HUGO) server
+	$(HUGO) server -D
 
 post:
 	$(HUGO) new posts/$(shell date +'%Y_%m_%d_.md')

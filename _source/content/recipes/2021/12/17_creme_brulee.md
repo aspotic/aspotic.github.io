@@ -1,109 +1,58 @@
-
 +++
 showonlyimage = false
-draft = true
-title = "Buttermilk Pancakes"
-cover = "/img/post/recipes/2021/05_29_buttermilk_pancakes/09_finished.jpg"
+draft = false
+title = "Sous Vide Crème Brûlée"
+cover = "/img/post/recipes/2021/12_17_creme_brulee/07_finished.jpg"
 author = "Adam Knox"
 avatar = "/img/adam_avatar.jpeg"
-date = "2021-05-29T01:01:00-06:00"
+date = "2021-12-17T12:00:00-06:00"
 weight = 0
 categories = ["Recipe"]
-tags = ["Desert", "Breakfast", "Sugar", "Food", "Recipe"]
+tags = ["Desert", "Sous Vide", "Custard", "Cream", "Food", "Recipe"]
 +++
 
 <!--more-->
 
-
-Heat water with sousvide to 179f/82c
-
-Save egg whites for egg bites!
-
-
-Mix Yolk(3 medium)/sugar(1/4 cup)/salt(1/8tsp)/vanilla(1tsp)/flavouring emulsion(1tsp)
-
-Clean walls while mixong
-
-Add cream(1cup) slowly while mixing
-
-Strain out particulate
-
-Fill mason jars or bag and place in water for 1hr
-
-Cool with lids off for 30min
-
-Put lid on and chill
-
-Burn sugar topping
-
-Chill for 10min
-
-Burn more?
-
-Inject caramel
-
-Top with lavender whipped cream
-
 ## Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/01_dry_ingredients.jpg" >}}
-### Toppings
-* Maple syrup
-* Birch syrup
-* Lavender Whipped Cream
-* Butter
 
-### Dry Ingredients
-* All-purpose flour - 2 cups
-* Sugar - 3 tbsp
-* Baking powder - 1 1/4tsp
-* Baking soda - 1 1/4tsp
-* Kosher salt - 1 1/4tsp
-{{< /photolist >}}
-
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/02_wet_ingredients.jpg" >}}
-### Wet Ingredients
-* Eggs - 2 Largs
-* Buttermilk - 1 3/4 cups
-* Selter or Club soda @ fridge temp. - 1/2 cup
-  * can be flavoured
-* Vanilla extract - 1 tsp
-* Raspberry baking emulsion - 1 tsp
-* Unsalted butter (liquid) - 3 tbsp
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/01_ingredients.jpg" "Egg yolks, sugar, cream, salt, vanilla, coconut emulsion, and mason jars" >}}
+* 3 medium egg yolks *(save the egg whites for egg bites!)*
+* 1/4 cup sugar (plus extra for torching)
+* 1/8 tsp salt
+* 1 tsp vanilla extract
+* 1 tsp flavouring emulsion (e.g. coconut)
+* 1 cup heavy cream
+* Caramel sauce and lavender whipped cream (optional, for serving)
 {{< /photolist >}}
 
 ## Instructions
 
-### Combine Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/03_batter.jpg" >}}
-#### Combine Dry Ingredients
-* Whisk flour (2 cups), sugar (3 tbsp), baking powder (1 1/4 tsp), baking soda (1 1/4 tsp), and salt (1 1/4 tsp) in a large bowl.
+### Mix & Strain
 
-#### Combine Wet Ingredients
-* With a fork; beat eggs (2 large), buttermilk (1 3/4 cups), vanilla (1 tsp), raspberry emulsion  (1 tsp), and melted butter (3 tbsp) in a medium bowl
-* gently mix in seltzer (1/2 cup)
-
-#### Combine wet and dry Ingredients
-* Add egg mixture to dry ingredients and whisk to combine
-  * batter should be a bit lumpy
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/02_mixing_custard.jpg" "Mixed crème brûlée custard base in stand mixer bowl" >}}
+* Preheat the sous vide water bath to **179°F (82°C)**.
+* Mix the egg yolks, sugar, salt, vanilla extract, and flavouring emulsion, scraping the sides of the bowl as needed.
+* Slowly add the heavy cream while mixing until combined.
 {{< /photolist >}}
 
-### Cook
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/06_both_sides_cooking.jpg" >}}
-* Heat a small non-stick pan on medium (6 on induction oven)
-  * For cooking the first side
-* Heat a medium non-stick pan on medium (5 on induction oven)
-  * For cooking second side
-* pour a 1/2 cup of batter in the small pan and let cook for about 3min
-  * done when bubbles form on the surface and pop
-  * done when underside is golden brown
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/03_straining_custard.jpg" "Straining custard mixture through fine-mesh sieve" >}}
+* Pour the mixture through a fine-mesh strainer to remove any particulates or chalazae.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/05_flip.jpg" >}}
-* transfer to large pan and cook for another 2-3min
-  * done when underside is golden brown
+### Fill & Sous Vide
+
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/04_filled_jars.jpg" "Small mason jars filled with strained custard" >}}
+* Divide the strained custard among small mason jars (or a sealed bag) and hand-tighten the lids fingertip-tight.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/07_cool.jpg" >}}
-* if freezing, then let cook on rack before putting in freezer, otherwise add the preferred toppings
-  * prevents condensation
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/05_sous_vide.jpg" "Mason jars cooking in sous vide water bath" >}}
+* Place into the **179°F (82°C)** water bath and cook for **1 hour**.
+{{< /photolist >}}
+
+### Cool & Serve
+
+{{< photolist "/img/post/recipes/2021/12_17_creme_brulee/06_cooling_jars.jpg" "Cooked crème brûlée jars cooling on cutting board with lids off" >}}
+* Remove from the water bath and let cool with the lids off for 30 minutes.
+* Put the lids back on and chill in the refrigerator.
+* When ready to serve, sprinkle with sugar and torch until caramelized. Chill for 10 minutes, torch a little more if desired, and optionally inject caramel and top with lavender whipped cream.
 {{< /photolist >}}

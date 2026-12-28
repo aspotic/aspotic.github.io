@@ -1,87 +1,39 @@
-
 +++
 showonlyimage = false
-draft = true
-title = "Buttermilk Pancakes"
-cover = "/img/post/recipes/2021/05_29_buttermilk_pancakes/09_finished.jpg"
+draft = false
+title = "Tempered Chocolates"
+cover = "/img/post/recipes/2021/12_08_chocolates/04_finished.jpg"
 author = "Adam Knox"
 avatar = "/img/adam_avatar.jpeg"
-date = "2021-05-29T01:01:00-06:00"
+date = "2021-12-08T12:00:00-06:00"
 weight = 0
 categories = ["Recipe"]
-tags = ["Desert", "Breakfast", "Sugar", "Food", "Recipe"]
+tags = ["Desert", "Chocolate", "Sous Vide", "Candy", "Food", "Recipe"]
 +++
 
 <!--more-->
 
-115 f bath for bag of chocolate
-massage periodically
-Cool with ice to 81
-massage periodically
-Bring up to 90
-massage periodically
-Pour into mould
-
 ## Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/01_dry_ingredients.jpg" >}}
-### Toppings
-* Maple syrup
-* Birch syrup
-* Lavender Whipped Cream
-* Butter
 
-### Dry Ingredients
-* All-purpose flour - 2 cups
-* Sugar - 3 tbsp
-* Baking powder - 1 1/4tsp
-* Baking soda - 1 1/4tsp
-* Kosher salt - 1 1/4tsp
-{{< /photolist >}}
-
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/02_wet_ingredients.jpg" >}}
-### Wet Ingredients
-* Eggs - 2 Largs
-* Buttermilk - 1 3/4 cups
-* Selter or Club soda @ fridge temp. - 1/2 cup
-  * can be flavoured
-* Vanilla extract - 1 tsp
-* Raspberry baking emulsion - 1 tsp
-* Unsalted butter (liquid) - 3 tbsp
-{{< /photolist >}}
+* Chocolate for tempering (sealed in a zip-top bag)
+* Fresh raspberries or silicone molds (optional, for filling)
 
 ## Instructions
 
-### Combine Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/03_batter.jpg" >}}
-#### Combine Dry Ingredients
-* Whisk flour (2 cups), sugar (3 tbsp), baking powder (1 1/4 tsp), baking soda (1 1/4 tsp), and salt (1 1/4 tsp) in a large bowl.
+### Sous Vide Tempering
 
-#### Combine Wet Ingredients
-* With a fork; beat eggs (2 large), buttermilk (1 3/4 cups), vanilla (1 tsp), raspberry emulsion  (1 tsp), and melted butter (3 tbsp) in a medium bowl
-* gently mix in seltzer (1/2 cup)
-
-#### Combine wet and dry Ingredients
-* Add egg mixture to dry ingredients and whisk to combine
-  * batter should be a bit lumpy
+{{< photolist "/img/post/recipes/2021/12_08_chocolates/01_sous_vide_melt.jpg" "Bag of chocolate melting in sous vide water bath" >}}
+* Place the sealed bag of chocolate in a **115°F** sous vide bath and massage the bag periodically until fully melted and smooth.
 {{< /photolist >}}
 
-### Cook
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/06_both_sides_cooking.jpg" >}}
-* Heat a small non-stick pan on medium (6 on induction oven)
-  * For cooking the first side
-* Heat a medium non-stick pan on medium (5 on induction oven)
-  * For cooking second side
-* pour a 1/2 cup of batter in the small pan and let cook for about 3min
-  * done when bubbles form on the surface and pop
-  * done when underside is golden brown
+{{< photolist "/img/post/recipes/2021/12_08_chocolates/02_sous_vide_temper.jpg" "Cooling and tempering chocolate in sous vide bath" >}}
+* Add ice to cool the bath down to **81°F**, massaging the bag periodically as it cools.
+* Bring the bath back up to **90°F**, continuing to massage periodically until evenly tempered.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/05_flip.jpg" >}}
-* transfer to large pan and cook for another 2-3min
-  * done when underside is golden brown
-{{< /photolist >}}
+### Test & Fill
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/07_cool.jpg" >}}
-* if freezing, then let cook on rack before putting in freezer, otherwise add the preferred toppings
-  * prevents condensation
+{{< photolist "/img/post/recipes/2021/12_08_chocolates/03_tempered_chocolate_test.jpg" "Test drop of tempered chocolate setting on parchment paper" >}}
+* Dab a small test drop onto parchment paper to verify it sets glossy and firm.
+* Snip a corner of the bag and pour into molds, or pipe into fresh raspberries.
 {{< /photolist >}}

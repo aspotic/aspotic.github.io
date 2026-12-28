@@ -1,105 +1,67 @@
-
 +++
 showonlyimage = false
-draft = true
-title = "Buttermilk Pancakes"
-cover = "/img/post/recipes/2021/05_29_buttermilk_pancakes/09_finished.jpg"
+draft = false
+title = "Caramel Tassies"
+cover = "/img/post/recipes/2021/12_11_caramel_tassies/06_finished.jpg"
 author = "Adam Knox"
 avatar = "/img/adam_avatar.jpeg"
-date = "2021-05-29T01:01:00-06:00"
+date = "2021-12-11T12:00:00-06:00"
 weight = 0
 categories = ["Recipe"]
-tags = ["Desert", "Breakfast", "Sugar", "Food", "Recipe"]
+tags = ["Desert", "Caramel", "Pastry", "Baking", "Food", "Recipe"]
 +++
 
 <!--more-->
 
-yield 4 dozen
-
-Ingredients
-
-1 cup butter, softened
-6 ounces cream cheese, softened
-2 cups all-purpose flour
-filling:
-1 package (14 ounces) caramels
-1/4 cup plus 3 tablespoons evaporated milk
-frosting:
-1/4 cup shortening
-1/4 cup butter, softened
-2 cups confectioners' sugar
-2 tablespoons evaporated milk
-3 to 4 tablespoons melted dark chocolate, optional
-
-
-
-Directions
-
-In a large bowl, cream butter and cream cheese until light and fluffy. Gradually add flour and mix well. Cover and refrigerate for 1 hour or until easy to handle.
-Roll dough into 1-in. balls; press onto the bottom and up the sides of ungreased miniature muffin cups. Prick bottoms with a fork. Bake at 375° for 15-17 minutes or until golden brown. Cool for 5 minutes before removing from pans to wire racks.
-In a small heavy saucepan over low heat, melt caramels with milk. Remove from the heat; cool slightly. Using 2 spoons, fill pastry cups with caramel mixture. Cool to room temperature.
-For frosting, in a small bowl, beat shortening and butter until smooth. Gradually beat in confectioners' sugar and milk until fluffy. Pipe onto filling. If desired, drizzle with melted chocolate. Store in the refrigerator.
+Yield: ~4 dozen.
 
 ## Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/01_dry_ingredients.jpg" >}}
-### Toppings
-* Maple syrup
-* Birch syrup
-* Lavender Whipped Cream
-* Butter
 
-### Dry Ingredients
-* All-purpose flour - 2 cups
-* Sugar - 3 tbsp
-* Baking powder - 1 1/4tsp
-* Baking soda - 1 1/4tsp
-* Kosher salt - 1 1/4tsp
-{{< /photolist >}}
+### Pastry
+* 1 cup butter, softened
+* 6 oz cream cheese, softened
+* 2 cups all-purpose flour
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/02_wet_ingredients.jpg" >}}
-### Wet Ingredients
-* Eggs - 2 Largs
-* Buttermilk - 1 3/4 cups
-* Selter or Club soda @ fridge temp. - 1/2 cup
-  * can be flavoured
-* Vanilla extract - 1 tsp
-* Raspberry baking emulsion - 1 tsp
-* Unsalted butter (liquid) - 3 tbsp
-{{< /photolist >}}
+### Caramel Filling
+* 1 package (14 oz) caramels
+* 1/4 cup plus 3 tbsp evaporated milk
+
+### Frosting or Chocolate Topping
+* 1/4 cup shortening *(for frosting option)*
+* 1/4 cup butter, softened *(for frosting option)*
+* 2 cups confectioners' sugar *(for frosting option)*
+* 2 tbsp evaporated milk *(for frosting option)*
+* Milk and/or white chocolate for tempering *(optional topping/drizzle)*
 
 ## Instructions
 
-### Combine Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/03_batter.jpg" >}}
-#### Combine Dry Ingredients
-* Whisk flour (2 cups), sugar (3 tbsp), baking powder (1 1/4 tsp), baking soda (1 1/4 tsp), and salt (1 1/4 tsp) in a large bowl.
+### Make & Bake Shells
 
-#### Combine Wet Ingredients
-* With a fork; beat eggs (2 large), buttermilk (1 3/4 cups), vanilla (1 tsp), raspberry emulsion  (1 tsp), and melted butter (3 tbsp) in a medium bowl
-* gently mix in seltzer (1/2 cup)
-
-#### Combine wet and dry Ingredients
-* Add egg mixture to dry ingredients and whisk to combine
-  * batter should be a bit lumpy
+{{< photolist "/img/post/recipes/2021/12_11_caramel_tassies/01_pressed_dough.jpg" "Pastry dough pressed into mini muffin pan" >}}
+* In a large bowl, cream the butter and cream cheese until light and fluffy. Gradually add the flour and mix well.
+* Cover and refrigerate for 1 hour, or until easy to handle.
+* Roll dough into 1-inch balls and press onto the bottom and up the sides of ungreased miniature muffin cups. Prick the bottoms with a fork.
+* Bake at **375°F** for 15–17 minutes until golden brown. Cool for 5 minutes before removing to wire racks.
 {{< /photolist >}}
 
-### Cook
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/06_both_sides_cooking.jpg" >}}
-* Heat a small non-stick pan on medium (6 on induction oven)
-  * For cooking the first side
-* Heat a medium non-stick pan on medium (5 on induction oven)
-  * For cooking second side
-* pour a 1/2 cup of batter in the small pan and let cook for about 3min
-  * done when bubbles form on the surface and pop
-  * done when underside is golden brown
+### Caramel Filling
+
+{{< photolist "/img/post/recipes/2021/12_11_caramel_tassies/02_melting_caramel.jpg" "Caramels melting with evaporated milk in saucepan" >}}
+* In a small heavy saucepan over low heat, melt the caramels with the evaporated milk, stirring frequently.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/05_flip.jpg" >}}
-* transfer to large pan and cook for another 2-3min
-  * done when underside is golden brown
+{{< photolist "/img/post/recipes/2021/12_11_caramel_tassies/03_melted_caramel.jpg" "Smooth melted caramel filling in saucepan" >}}
+* Once completely smooth, remove from heat and cool slightly.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/07_cool.jpg" >}}
-* if freezing, then let cook on rack before putting in freezer, otherwise add the preferred toppings
-  * prevents condensation
+{{< photolist "/img/post/recipes/2021/12_11_caramel_tassies/04_filled_tassies.jpg" "Baked pastry shells filled with caramel" >}}
+* Using two spoons, fill the pastry cups with the caramel mixture and let cool to room temperature.
+{{< /photolist >}}
+
+### Top & Chill
+
+{{< photolist "/img/post/recipes/2021/12_11_caramel_tassies/05_tempering_chocolate.jpg" "Tempering white and milk chocolate in sous vide bath" >}}
+* **Frosting option:** Beat the shortening and butter until smooth, then gradually beat in confectioners' sugar and evaporated milk until fluffy. Pipe onto the cooled filling and drizzle with melted chocolate if desired.
+* **Chocolate coating option:** Temper milk and/or white chocolate sous vide (115°F -> 81°F -> 90°F), then coat or swirl the tops of the tassies.
+* Store in the refrigerator.
 {{< /photolist >}}

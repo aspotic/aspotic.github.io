@@ -1,104 +1,74 @@
-
 +++
 showonlyimage = false
-draft = true
-title = "Buttermilk Pancakes"
-cover = "/img/post/recipes/2021/05_29_buttermilk_pancakes/09_finished.jpg"
+draft = false
+title = "Butter Tarts"
+cover = "/img/post/recipes/2021/12_06_butter_tarts/08_finished.jpg"
 author = "Adam Knox"
 avatar = "/img/adam_avatar.jpeg"
-date = "2021-05-29T01:01:00-06:00"
+date = "2021-12-06T12:00:00-06:00"
 weight = 0
 categories = ["Recipe"]
-tags = ["Desert", "Breakfast", "Sugar", "Food", "Recipe"]
+tags = ["Desert", "Pastry", "Baking", "Food", "Recipe"]
 +++
 
 <!--more-->
 
-For the Pastry
-
-    2 ¼ cups flour, pastry flour is best to use but all-purpose will do
-    1 tbsp brown sugar
-    ½ tsp salt
-    1/2 cup shortening, Very cold and cut in cubes
-    1/2 cup butter, Very cold and cut in cubes
-    6 tbsp ice water, approximately, enough to bring the dough together
-
-For the Filling
-
-    1/2 cup lightly packed brown sugar
-    1/2 cup corn syrup
-    1/4 cup butter, melted
-    1 egg
-    1 tsp vanilla extract
-    1/4 tsp salt
-    ½ cup raisins, substituting, pecans, walnuts or chocolate chips also make good variations
-
-https://www.rockrecipes.com/best-classic-canadian-butter-tarts/
-
-
-
-
+Adapted from [Rock Recipes](https://www.rockrecipes.com/best-classic-canadian-butter-tarts/).
 
 ## Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/01_dry_ingredients.jpg" >}}
-### Toppings
-* Maple syrup
-* Birch syrup
-* Lavender Whipped Cream
-* Butter
 
-### Dry Ingredients
-* All-purpose flour - 2 cups
-* Sugar - 3 tbsp
-* Baking powder - 1 1/4tsp
-* Baking soda - 1 1/4tsp
-* Kosher salt - 1 1/4tsp
-{{< /photolist >}}
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/01_ingredients.jpg" "Butter tart ingredients measured out" >}}
+### Pastry
+* 2 1/4 cups flour (pastry flour is best, or all-purpose)
+* 1 tbsp brown sugar
+* 1/2 tsp salt
+* 1/2 cup shortening, very cold and cut into cubes
+* 1/2 cup butter, very cold and cut into cubes
+* 6 tbsp ice water (approximately, enough to bring the dough together)
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/02_wet_ingredients.jpg" >}}
-### Wet Ingredients
-* Eggs - 2 Largs
-* Buttermilk - 1 3/4 cups
-* Selter or Club soda @ fridge temp. - 1/2 cup
-  * can be flavoured
-* Vanilla extract - 1 tsp
-* Raspberry baking emulsion - 1 tsp
-* Unsalted butter (liquid) - 3 tbsp
+### Filling
+* 1/2 cup lightly packed brown sugar
+* 1/2 cup corn syrup
+* 1/4 cup butter, melted
+* 1 egg
+* 1 tsp vanilla extract
+* 1/4 tsp salt
+* 1/2 cup raisins (or pecans, walnuts, or chocolate chips)
 {{< /photolist >}}
 
 ## Instructions
 
-### Combine Ingredients
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/03_batter.jpg" >}}
-#### Combine Dry Ingredients
-* Whisk flour (2 cups), sugar (3 tbsp), baking powder (1 1/4 tsp), baking soda (1 1/4 tsp), and salt (1 1/4 tsp) in a large bowl.
+### Make the Pastry
 
-#### Combine Wet Ingredients
-* With a fork; beat eggs (2 large), buttermilk (1 3/4 cups), vanilla (1 tsp), raspberry emulsion  (1 tsp), and melted butter (3 tbsp) in a medium bowl
-* gently mix in seltzer (1/2 cup)
-
-#### Combine wet and dry Ingredients
-* Add egg mixture to dry ingredients and whisk to combine
-  * batter should be a bit lumpy
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/02_pastry_dough.jpg" "Crumbly butter tart pastry dough in bowl" >}}
+* Combine the flour, brown sugar, and salt. Cut in the very cold butter and shortening until crumbly with pea-sized pieces remaining.
+* Add the ice water a little at a time, mixing just until the dough comes together.
 {{< /photolist >}}
 
-### Cook
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/06_both_sides_cooking.jpg" >}}
-* Heat a small non-stick pan on medium (6 on induction oven)
-  * For cooking the first side
-* Heat a medium non-stick pan on medium (5 on induction oven)
-  * For cooking second side
-* pour a 1/2 cup of batter in the small pan and let cook for about 3min
-  * done when bubbles form on the surface and pop
-  * done when underside is golden brown
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/03_portioned_dough.jpg" "Portioned pastry dough wedges" >}}
+* Gather into a disc, chill briefly, and divide into equal portions for lining a 12-cup muffin tin.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/05_flip.jpg" >}}
-* transfer to large pan and cook for another 2-3min
-  * done when underside is golden brown
+### Mix the Filling
+
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/04_filling_ingredients.jpg" "Brown sugar, corn syrup, melted butter, and egg in mixer bowl" >}}
+* Add the brown sugar, corn syrup, melted butter, egg, vanilla extract, and salt to a bowl or mixer.
 {{< /photolist >}}
 
-{{< photolist "/img/post/recipes/2021/05_29_buttermilk_pancakes/07_cool.jpg" >}}
-* if freezing, then let cook on rack before putting in freezer, otherwise add the preferred toppings
-  * prevents condensation
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/05_mixed_filling.jpg" "Mixed butter tart filling in container" >}}
+* Whisk until smooth and fully combined.
+{{< /photolist >}}
+
+### Assemble & Bake
+
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/06_shells_with_raisins.jpg" "Pastry shells lined in muffin tin with raisins" >}}
+* Preheat the oven to 425°F (220°C).
+* Press the pastry into a 12-cup muffin tin to form shells.
+* Divide the raisins (or preferred mix-ins) evenly across the bottoms of the shells.
+{{< /photolist >}}
+
+{{< photolist "/img/post/recipes/2021/12_06_butter_tarts/07_filled_tarts.jpg" "Butter tart shells filled and ready to bake" >}}
+* Pour the filling evenly into the pastry shells (leave a little headspace so they don't bubble over).
+* Bake on the bottom rack for 12–15 minutes, until the filling is bubbling and the pastry edges are golden.
+* Cool slightly before removing from the pan.
 {{< /photolist >}}

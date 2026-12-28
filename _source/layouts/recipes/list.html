@@ -16,16 +16,23 @@
     {{ range $i, $p := .RegularPagesRecursive }}
     {{- $tags := delimit ($p.Params.tags | default slice) "|" -}}
     <a class="recipe-card" href="{{ $p.RelPermalink }}" data-tags="{{ $tags }}">
-      {{ partial "responsive-image.html" (dict
-        "page" $p "src" $p.Params.cover "alt" $p.Title
-        "widths" (slice 480 800) "fallbackWidth" 800
-        "sizes" "(max-width: 639px) 100vw, 33vw"
-        "loading" (cond (lt $i 3) "" "lazy")
-        "fetchpriority" (cond (eq $i 0) "high" "")
-      ) }}
+      {{ with $p.Params.cover }}
+        {{ partial "responsive-image.html" (dict
+          "page" $p "src" . "alt" $p.Title
+          "widths" (slice 480 800) "fallbackWidth" 800
+          "sizes" "(max-width: 639px) 100vw, 33vw"
+          "loading" (cond (lt $i 3) "" "lazy")
+          "fetchpriority" (cond (eq $i 0) "high" "")
+        ) }}
+      {{ else }}
+        <div class="recipe-card-placeholder">
+          <span>{{ if $p.Draft }}Draft · No photo yet{{ else }}No photo{{ end }}</span>
+        </div>
+      {{ end }}
       <div class="recipe-card-body">
         <h3>{{ $p.Title }}</h3>
         <div class="tag-row">
+          {{ if $p.Draft }}<span class="mini-tag draft-tag">Draft</span>{{ end }}
           {{ range first 3 $p.Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
         </div>
       </div>
