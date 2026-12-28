@@ -1,0 +1,51 @@
+{{ define "main" }}
+<div class="wrap">
+  <div class="page-head">
+    <h1>{{ .Title }}</h1>
+    <p class="page-sub">{{ len .RegularPagesRecursive }} recipes with step-by-step photos</p>
+  </div>
+  <div class="filter-dock" id="recipeFilters">
+    <button class="pill active" type="button" data-filter="all">All</button>
+    <button class="pill" type="button" data-filter="Dinner">Dinner</button>
+    <button class="pill" type="button" data-filter="Side">Side</button>
+    <button class="pill" type="button" data-filter="Bread">Bread</button>
+    <button class="pill" type="button" data-filter="Desert">Dessert</button>
+    <button class="pill" type="button" data-filter="Air Fryer">Air Fryer</button>
+  </div>
+  <div class="recipe-grid" id="recipeGrid">
+    {{ range $i, $p := .RegularPagesRecursive }}
+    {{- $tags := delimit ($p.Params.tags | default slice) "|" -}}
+    <a class="recipe-card" href="{{ $p.RelPermalink }}" data-tags="{{ $tags }}">
+      {{ partial "responsive-image.html" (dict
+        "page" $p "src" $p.Params.cover "alt" $p.Title
+        "widths" (slice 480 800) "fallbackWidth" 800
+        "sizes" "(max-width: 639px) 100vw, 33vw"
+        "loading" (cond (lt $i 3) "" "lazy")
+        "fetchpriority" (cond (eq $i 0) "high" "")
+      ) }}
+      <div class="recipe-card-body">
+        <h3>{{ $p.Title }}</h3>
+        <div class="tag-row">
+          {{ range first 3 $p.Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+        </div>
+      </div>
+    </a>
+    {{ end }}
+  </div>
+</div>
+{{ end }}
+{{ define "scripts" }}
+<script>
+  document.querySelectorAll('#recipeFilters .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#recipeFilters .pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter.toLowerCase();
+      document.querySelectorAll('#recipeGrid .recipe-card').forEach(el => {
+        const tags = (el.dataset.tags || '').toLowerCase();
+        el.style.display = (f === 'all' || tags.includes(f)) ? '' : 'none';
+      });
+    });
+  });
+</script>
+{{ end }}

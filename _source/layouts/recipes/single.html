@@ -1,0 +1,64 @@
+{{ define "main" }}
+<article class="wrap wrap-narrow">
+  <header class="page-head">
+    <h1>{{ .Title }}</h1>
+    <div class="page-sub">
+      <span>{{ .Date.Format "Jan 2, 2006" }}</span>
+      {{ range first 4 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+    </div>
+    <div class="recipe-tools">
+      <button class="tool-btn" type="button" id="wakeBtn">Keep screen awake</button>
+      <button class="tool-btn" type="button" onclick="window.print()">Print recipe</button>
+    </div>
+  </header>
+  {{ with .Params.cover }}
+  <div class="hero-media">
+    {{ partial "responsive-image.html" (dict
+      "page" $ "src" . "alt" $.Title
+      "widths" (slice 640 1200) "fallbackWidth" 1200
+      "sizes" "(max-width: 780px) 100vw, 780px"
+      "fetchpriority" "high"
+    ) }}
+  </div>
+  {{ end }}
+  <div class="prose" id="recipeBody">{{ .Content }}</div>
+</article>
+{{ end }}
+{{ define "scripts" }}
+<script>
+  const ingHeading = document.querySelector('#recipeBody h2[id*="ingredient"]');
+  if (ingHeading) {
+    let el = ingHeading.nextElementSibling;
+    while (el && el.tagName !== 'H2') {
+      el.querySelectorAll('li').forEach(li => {
+        const label = document.createElement('label');
+        label.className = 'ing-check';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        const span = document.createElement('span');
+        span.innerHTML = li.innerHTML;
+        li.innerHTML = '';
+        label.append(cb, span);
+        li.appendChild(label);
+      });
+      el = el.nextElementSibling;
+    }
+  }
+  let wakeLock = null;
+  const wakeBtn = document.getElementById('wakeBtn');
+  if (wakeBtn && 'wakeLock' in navigator) {
+    wakeBtn.addEventListener('click', async () => {
+      try {
+        if (!wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeBtn.classList.add('active');
+          wakeBtn.textContent = 'Screen awake';
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null; wakeBtn.classList.remove('active'); wakeBtn.textContent = 'Keep screen awake';
+          });
+        } else { await wakeLock.release(); }
+      } catch (e) {}
+    });
+  } else if (wakeBtn) { wakeBtn.style.display = 'none'; }
+</script>
+{{ end }}

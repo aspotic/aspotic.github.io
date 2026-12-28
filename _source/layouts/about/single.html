@@ -1,0 +1,16 @@
+{{ define "main" }}
+<div class="wrap">
+  <div class="page-head">
+    <h1>{{ .Title }}</h1>
+    <p class="page-sub">{{ .Description }}</p>
+  </div>
+  <div class="about-grid">
+    {{ range sort (.Resources.ByType "page") "Date" "asc" }}
+    <section class="about-card prose">
+      <h2>{{ .Title }}</h2>
+      {{ .Content }}
+    </section>
+    {{ end }}
+  </div>
+</div>
+{{ end }}

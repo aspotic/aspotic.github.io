@@ -1,0 +1,168 @@
+{{- $spotRules := slice
+  (dict "match" (slice "Chiricahua National Monument") "spot" "Chiricahua National Monument" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Sunset Crater National Monument" "Sunshine Crater National Monument") "spot" "Sunset Crater National Monument" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Mt. Lemmon") "spot" "Mt. Lemmon" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Canyon de Chelly") "spot" "Canyon de Chelly" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Sedona" "Coconino National Forest") "spot" "Sedona" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Saguaro National Park") "spot" "Saguaro National Park" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Sonoran Desert") "spot" "Sonoran Desert" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Petrified Forest National Park") "spot" "Petrified Forest National Park" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Meteor Crater") "spot" "Meteor Crater" "state" "Arizona" "country" "United States")
+  (dict "match" (slice "Yellowstone National Park") "spot" "Yellowstone National Park" "state" "Wyoming" "country" "United States")
+  (dict "match" (slice "Grand Teton National Park") "spot" "Grand Teton National Park" "state" "Wyoming" "country" "United States")
+  (dict "match" (slice "Bridger-Teton National Forest" "National Forest") "spot" "Bridger-Teton National Forest" "state" "Wyoming" "country" "United States")
+  (dict "match" (slice "Dallas" "Dallas World Aquarium" "Mustangs of Las Colinas") "spot" "Dallas" "state" "Texas" "country" "United States")
+  (dict "match" (slice "Quadalupe National Park" "Guadalupe National Park" "Guadalupe Mountains National Park") "spot" "Guadalupe Mountains National Park" "state" "Texas" "country" "United States")
+  (dict "match" (slice "Carlsbad Caverns National Park" "Carlsbad Caverns") "spot" "Carlsbad Caverns National Park" "state" "New Mexico" "country" "United States")
+  (dict "match" (slice "White Sands National Park") "spot" "White Sands National Park" "state" "New Mexico" "country" "United States")
+  (dict "match" (slice "Shiprock") "spot" "Shiprock" "state" "New Mexico" "country" "United States")
+  (dict "match" (slice "Glacier National Park") "spot" "Glacier National Park" "state" "Montana" "country" "United States")
+  (dict "match" (slice "Death Valley National Park" "Death Valley") "spot" "Death Valley National Park" "state" "California" "country" "United States")
+  (dict "match" (slice "Mojave Desert") "spot" "Mojave Desert" "state" "California" "country" "United States")
+  (dict "match" (slice "Bryce Canyon National Park") "spot" "Bryce Canyon National Park" "state" "Utah" "country" "United States")
+  (dict "match" (slice "Zion Canyon National Park" "Zion National Park") "spot" "Zion National Park" "state" "Utah" "country" "United States")
+  (dict "match" (slice "Henry Doorly Zoo") "spot" "Omaha · Henry Doorly Zoo" "state" "Nebraska" "country" "United States")
+  (dict "match" (slice "Big Muddy" "Castle Butte") "spot" "Big Muddy / Castle Butte" "state" "Saskatchewan" "country" "Canada")
+  (dict "match" (slice "Saskatoon") "spot" "Saskatoon" "state" "Saskatchewan" "country" "Canada")
+  (dict "match" (slice "Strongfield") "spot" "Strongfield" "state" "Saskatchewan" "country" "Canada")
+  (dict "match" (slice "Jasper National Park") "spot" "Jasper National Park" "state" "Alberta" "country" "Canada")
+  (dict "match" (slice "Nakiska") "spot" "Nakiska" "state" "Alberta" "country" "Canada")
+  (dict "match" (slice "Banff" "Lake Louise") "spot" "Banff / Lake Louise" "state" "Alberta" "country" "Canada")
+  (dict "match" (slice "Radium") "spot" "Radium" "state" "British Columbia" "country" "Canada")
+  (dict "match" (slice "Chichen Itza") "spot" "Chichen Itza" "state" "Yucatán" "country" "Mexico")
+  (dict "match" (slice "Ek Balam") "spot" "Ek Balam" "state" "Yucatán" "country" "Mexico")
+-}}
+
+{{- $stateRules := slice
+  (dict "match" (slice "Alberta") "state" "Alberta" "country" "Canada")
+  (dict "match" (slice "British Columbia") "state" "British Columbia" "country" "Canada")
+  (dict "match" (slice "Saskatchewan" "SK") "state" "Saskatchewan" "country" "Canada")
+  (dict "match" (slice "Arizona") "state" "Arizona" "country" "United States")
+  (dict "match" (slice "California") "state" "California" "country" "United States")
+  (dict "match" (slice "Montana") "state" "Montana" "country" "United States")
+  (dict "match" (slice "Nebraska") "state" "Nebraska" "country" "United States")
+  (dict "match" (slice "New Mexico" "New Mexica") "state" "New Mexico" "country" "United States")
+  (dict "match" (slice "Oregon") "state" "Oregon" "country" "United States")
+  (dict "match" (slice "Texas") "state" "Texas" "country" "United States")
+  (dict "match" (slice "Utah") "state" "Utah" "country" "United States")
+  (dict "match" (slice "Wyoming") "state" "Wyoming" "country" "United States")
+  (dict "match" (slice "Yucatan" "Yucatán") "state" "Yucatán" "country" "Mexico")
+-}}
+
+{{- $items := slice -}}
+{{- $yearsSet := slice -}}
+{{- $countriesSet := slice -}}
+
+{{- range (where site.RegularPages "Section" "photography") -}}
+  {{- if in (.Params.categories | default slice) "Travel" -}}
+    {{- $p := . -}}
+    {{- $tags := $p.Params.tags | default slice -}}
+    {{- $capDate := $p.Date -}}
+    {{- $model := "" -}}
+    {{- $focal := "" -}}
+    {{- $thumb := $p.Params.cover -}}
+    {{- $thumbWebp := $p.Params.cover -}}
+    {{- $fullUrl := $p.Params.cover -}}
+    {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+      {{- with .Meta -}}
+        {{- if not .Date.IsZero -}}
+          {{- $capDate = .Date -}}
+        {{- end -}}
+        {{- with .Exif -}}
+          {{- with .Model -}}{{ $model = printf "%v" . }}{{- end -}}
+          {{- with .FocalLength -}}{{ $focal = printf "%vmm" . }}{{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $fbW := cond (lt .Width 800) .Width 800 -}}
+      {{- $thumb = (.Process (printf "resize %dx jpg q82" $fbW)).RelPermalink -}}
+      {{- $thumbWebp = (.Process (printf "resize %dx webp q82" $fbW)).RelPermalink -}}
+      {{- $fullUrl = (.Process "resize 1600x webp q85").RelPermalink -}}
+    {{- end -}}
+
+    {{- $country := "" -}}
+    {{- $state := "" -}}
+    {{- $spot := "" -}}
+
+    {{- range $r := $spotRules -}}
+      {{- if not $spot -}}
+        {{- range $m := $r.match -}}
+          {{- if in $tags $m -}}
+            {{- if eq $r.spot "Bridger-Teton National Forest" -}}
+              {{- if or (in $tags "Wyoming") (in $tags "Bridger-Teton National Forest") -}}
+                {{- $spot = $r.spot -}}
+                {{- $state = $r.state -}}
+                {{- $country = $r.country -}}
+              {{- end -}}
+            {{- else -}}
+              {{- $spot = $r.spot -}}
+              {{- $state = $r.state -}}
+              {{- $country = $r.country -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if not $state -}}
+      {{- range $r := $stateRules -}}
+        {{- if not $state -}}
+          {{- range $m := $r.match -}}
+            {{- if in $tags $m -}}
+              {{- $state = $r.state -}}
+              {{- $country = $r.country -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- if not $country -}}
+      {{- if or (in $tags "Canada") (in $tags "Canda") -}}{{- $country = "Canada" -}}
+      {{- else if or (in $tags "US") (in $tags "United States") -}}{{- $country = "United States" -}}
+      {{- else if in $tags "Mexico" -}}{{- $country = "Mexico" -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $placeParts := slice -}}
+    {{- if $spot -}}{{- $placeParts = $placeParts | append $spot -}}{{- end -}}
+    {{- if $state -}}{{- $placeParts = $placeParts | append $state -}}{{- end -}}
+    {{- if $country -}}{{- $placeParts = $placeParts | append $country -}}{{- end -}}
+    {{- $placeLabel := delimit $placeParts ", " -}}
+
+    {{- $yr := $capDate.Format "2006" -}}
+    {{- $yearsSet = union $yearsSet (slice $yr) -}}
+    {{- if $country -}}
+      {{- $countriesSet = union $countriesSet (slice $country) -}}
+    {{- end -}}
+
+    {{- $exifStr := "" -}}
+    {{- if and $model $focal -}}{{- $exifStr = printf "%s · %s" $model $focal -}}
+    {{- else if $model -}}{{- $exifStr = $model -}}
+    {{- else if $focal -}}{{- $exifStr = $focal -}}
+    {{- end -}}
+
+    {{- $items = $items | append (dict
+      "page" $p
+      "title" $p.Title
+      "cover" $p.Params.cover
+      "thumb" $thumb
+      "thumbWebp" $thumbWebp
+      "full" $fullUrl
+      "dateKey" ($capDate.Format "2006-01-02")
+      "dateHuman" ($capDate.Format "Jan 2, 2006")
+      "dateShort" ($capDate.Format "Jan 2006")
+      "year" $yr
+      "country" $country
+      "state" $state
+      "spot" $spot
+      "region" (or $state $country)
+      "place" $placeLabel
+      "exif" $exifStr
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $sortedItems := sort $items "dateKey" "desc" -}}
+{{- $sortedYears := sort $yearsSet "value" "desc" -}}
+
+{{- return (dict "items" $sortedItems "years" $sortedYears "countries" $countriesSet) -}}

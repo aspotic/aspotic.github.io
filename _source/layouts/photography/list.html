@@ -1,0 +1,196 @@
+{{ define "main" }}
+{{- $photos := .RegularPagesRecursive -}}
+{{- $travelCount := 0 -}}
+{{- $nonTravelCount := 0 -}}
+{{- range $photos -}}
+  {{- if in (.Params.categories | default slice) "Travel" -}}
+    {{- $travelCount = add $travelCount 1 -}}
+  {{- else -}}
+    {{- $nonTravelCount = add $nonTravelCount 1 -}}
+  {{- end -}}
+{{- end -}}
+<div class="wrap">
+  <div class="travel-header">
+    <div class="page-head" style="margin-bottom:0;">
+      <h1>{{ .Title }}</h1>
+      <p class="page-sub" id="photoCount">{{ $nonTravelCount }} photographs</p>
+    </div>
+    <button class="tool-btn" type="button" id="toggleTravel" aria-pressed="false">Include travel (+{{ $travelCount }})</button>
+  </div>
+
+  <div class="filter-dock" id="photoFilters">
+    <button class="pill active" type="button" data-filter="all">All</button>
+    <button class="pill" type="button" data-filter="Night">Night</button>
+    <button class="pill" type="button" data-filter="Sky">Sky</button>
+    <button class="pill" type="button" data-filter="Nature">Nature</button>
+    <button class="pill" type="button" data-filter="Water">Water</button>
+    <button class="pill" type="button" data-filter="City">City</button>
+    <button class="pill" type="button" data-filter="Aurora">Aurora</button>
+  </div>
+
+  <div class="masonry" id="photoGrid">
+    {{- $ntIdx := 0 -}}
+    {{ range $p := $photos }}
+    {{- $tags := delimit ($p.Params.tags | default slice) "|" -}}
+    {{- $isTravel := in ($p.Params.categories | default slice) "Travel" -}}
+    {{- $loading := "lazy" -}}
+    {{- $priority := "" -}}
+    {{- if not $isTravel -}}
+      {{- if eq $ntIdx 0 -}}
+        {{- $loading = "" -}}
+        {{- $priority = "high" -}}
+      {{- else if lt $ntIdx 6 -}}
+        {{- $loading = "" -}}
+      {{- end -}}
+      {{- $ntIdx = add $ntIdx 1 -}}
+    {{- end -}}
+    {{- $full := "" -}}
+    {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+      {{- $full = (.Process "resize 1600x webp q85").RelPermalink -}}
+    {{- end -}}
+    <button class="masonry-item" type="button"
+      data-tags="{{ $tags }}"
+      data-travel="{{ cond $isTravel "true" "false" }}"
+      data-title="{{ $p.Title }}"
+      data-date="{{ $p.Date.Format "Jan 2, 2006" }}"
+      data-full="{{ $full | default $p.Params.cover }}"
+      {{- if $isTravel }} style="display:none"{{ end }}>
+      {{ partial "responsive-image.html" (dict
+        "page" $p "src" $p.Params.cover "alt" $p.Title
+        "widths" (slice 480 800) "fallbackWidth" 800
+        "sizes" "(max-width: 767px) 50vw, 25vw"
+        "loading" $loading
+        "fetchpriority" $priority
+      ) }}
+      <span class="photo-caption">{{ $p.Title }}</span>
+    </button>
+    {{ end }}
+  </div>
+</div>
+
+<dialog class="lightbox" id="lightbox" closedby="any" aria-label="Photo viewer">
+  <div class="lightbox-stage" id="lbStage">
+    <img id="lbImg" src="" alt="">
+  </div>
+  <div class="lightbox-bar">
+    <div class="lightbox-info">
+      <strong id="lbTitle"></strong>
+      <div class="lb-meta" id="lbMeta"></div>
+    </div>
+    <div class="lightbox-controls">
+      <button class="lightbox-btn icon-btn" type="button" id="lbPrev" aria-label="Previous photo">←</button>
+      <button class="lightbox-btn icon-btn" type="button" id="lbNext" aria-label="Next photo">→</button>
+      <button class="lightbox-btn" type="button" id="lbClose">Close</button>
+    </div>
+  </div>
+</dialog>
+{{ end }}
+
+{{ define "scripts" }}
+<script>
+  const items = Array.from(document.querySelectorAll('#photoGrid .masonry-item'));
+  const dialog = document.getElementById('lightbox');
+  const lbImg = document.getElementById('lbImg');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbMeta = document.getElementById('lbMeta');
+  const lbPrev = document.getElementById('lbPrev');
+  const lbNext = document.getElementById('lbNext');
+  const countEl = document.getElementById('photoCount');
+  const toggleTravelBtn = document.getElementById('toggleTravel');
+  const filterBtns = Array.from(document.querySelectorAll('#photoFilters .pill'));
+
+  let includeTravel = false;
+  let activeFilter = 'all';
+  let curIdx = 0;
+
+  const visibleItems = () => items.filter(el => el.style.display !== 'none');
+  const showAt = (idx) => {
+    const list = visibleItems();
+    if (!list.length) return;
+    curIdx = (idx + list.length) % list.length;
+    const el = list[curIdx];
+    lbImg.src = el.dataset.full;
+    lbImg.alt = el.dataset.title;
+    lbTitle.textContent = el.dataset.title;
+    const parts = [el.dataset.date];
+    if (list.length > 1) parts.push(`${curIdx + 1} / ${list.length}`);
+    lbMeta.textContent = parts.join(' · ');
+    const hideNav = list.length <= 1;
+    lbPrev.hidden = hideNav;
+    lbNext.hidden = hideNav;
+  };
+
+  items.forEach(el => el.addEventListener('click', () => { showAt(visibleItems().indexOf(el)); dialog.showModal(); }));
+  lbPrev.addEventListener('click', () => showAt(curIdx - 1));
+  lbNext.addEventListener('click', () => showAt(curIdx + 1));
+  document.getElementById('lbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('lbStage').addEventListener('click', (e) => {
+    if (e.target.id === 'lbStage') dialog.close();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!dialog.open) return;
+    if (e.key === 'ArrowLeft') showAt(curIdx - 1);
+    if (e.key === 'ArrowRight') showAt(curIdx + 1);
+  });
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    });
+  }
+
+  const applyFilter = () => {
+    const lower = activeFilter.toLowerCase();
+    let shown = 0;
+    items.forEach(el => {
+      const isTravel = el.dataset.travel === 'true';
+      if (isTravel && !includeTravel) {
+        el.style.display = 'none';
+        return;
+      }
+      const tags = (el.dataset.tags || '').split('|').map(t => t.trim().toLowerCase());
+      const match = lower === 'all' || tags.includes(lower);
+      el.style.display = match ? '' : 'none';
+      if (match) shown++;
+    });
+    if (countEl) {
+      countEl.textContent = `${shown} ${shown === 1 ? 'photograph' : 'photographs'}`;
+    }
+  };
+
+  const applyHashFilter = () => {
+    const raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().toLowerCase();
+    if (!raw) return;
+    const matchBtn = filterBtns.find(b => b.dataset.filter.toLowerCase() === raw);
+    if (!matchBtn) return;
+    filterBtns.forEach(b => b.classList.remove('active'));
+    matchBtn.classList.add('active');
+    activeFilter = matchBtn.dataset.filter;
+    applyFilter();
+  };
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      applyFilter();
+    });
+  });
+
+  if (toggleTravelBtn) {
+    toggleTravelBtn.addEventListener('click', () => {
+      includeTravel = !includeTravel;
+      toggleTravelBtn.setAttribute('aria-pressed', String(includeTravel));
+      toggleTravelBtn.classList.toggle('active', includeTravel);
+      applyFilter();
+    });
+  }
+
+  window.addEventListener('hashchange', applyHashFilter);
+  applyHashFilter();
+</script>
+{{ end }}

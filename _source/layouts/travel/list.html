@@ -1,0 +1,443 @@
+{{ define "main" }}
+{{- $travelData := partial "travel-items.html" . -}}
+{{- $sortedItems := $travelData.items -}}
+{{- $sortedYears := $travelData.years -}}
+{{- $countriesSet := $travelData.countries -}}
+
+{{- $jsonItems := slice -}}
+{{- range $sortedItems -}}
+  {{- $jsonItems = $jsonItems | append (dict
+    "title" .title
+    "thumb" .thumb
+    "thumbWebp" .thumbWebp
+    "full" .full
+    "dateKey" .dateKey
+    "dateHuman" .dateHuman
+    "dateShort" .dateShort
+    "country" .country
+    "state" .state
+    "spot" .spot
+    "place" .place
+    "exif" .exif
+  ) -}}
+{{- end -}}
+
+<div class="wrap">
+  <div class="travel-header">
+    <div class="page-head" style="margin-bottom:0;">
+      <h1>{{ .Title }}</h1>
+      <p class="page-sub">{{ len $sortedItems }} photographs · {{ len $sortedYears }} years · {{ len $countriesSet }} countries</p>
+    </div>
+    <div class="seg-toggle" role="tablist" aria-label="Travel view">
+      <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-view="timeline">Timeline</button>
+      <button class="seg-btn" type="button" role="tab" aria-selected="false" data-view="places">By Place</button>
+    </div>
+  </div>
+
+  <!-- TIMELINE VIEW -->
+  <section id="viewTimeline" class="travel-timeline">
+    {{- range $yi, $yr := $sortedYears -}}
+      {{- $yrItems := where $sortedItems "year" $yr -}}
+      {{- $yrPlaces := slice -}}
+      {{- range $yrItems -}}
+        {{- if .region -}}
+          {{- $yrPlaces = union $yrPlaces (slice .region) -}}
+        {{- end -}}
+      {{- end -}}
+      <div class="tl-year">
+        <div class="tl-rail">
+          <span class="tl-dot"></span>
+        </div>
+        <div class="tl-content">
+          <div class="tl-head">
+            <h2>{{ $yr }}</h2>
+            <span class="tl-meta">
+              {{ len $yrItems }} {{ cond (eq (len $yrItems) 1) "photo" "photos" }}
+              {{- if $yrPlaces }} · {{ delimit (sort $yrPlaces) ", " }}{{ end }}
+            </span>
+          </div>
+          <div class="travel-grid">
+            {{- range $ii, $it := $yrItems -}}
+            <button class="photo-tile travel-photo" type="button"
+              data-full="{{ $it.full }}"
+              data-title="{{ $it.title }}"
+              data-date="{{ $it.dateHuman }}"
+              data-place="{{ $it.place }}"
+              data-exif="{{ $it.exif }}">
+              {{ partial "responsive-image.html" (dict
+                "page" $it.page "src" $it.cover "alt" $it.title
+                "widths" (slice 480 800) "fallbackWidth" 800
+                "sizes" "(max-width: 767px) 50vw, 25vw"
+                "loading" (cond (and (eq $yi 0) (lt $ii 4)) "" "lazy")
+                "fetchpriority" (cond (and (eq $yi 0) (eq $ii 0)) "high" "")
+              ) }}
+              <span class="photo-caption">{{ $it.title }}<br><span class="cap-sub">{{ $it.dateShort }}{{ if $it.region }} · {{ $it.region }}{{ end }}</span></span>
+            </button>
+            {{- end -}}
+          </div>
+        </div>
+      </div>
+    {{- end -}}
+  </section>
+
+  <!-- BY PLACE: 3-LEVEL EXPLODABLE TREE -->
+  <section id="viewPlaces" hidden>
+    <nav class="place-breadcrumbs" id="placeBreadcrumbs" aria-label="Location path"></nav>
+    <div class="place-nodes" id="placeNodes"></div>
+    <section class="place-terminal" id="placeTerminal" hidden>
+      <div class="tl-head" id="placeTerminalHead"></div>
+      <div class="travel-grid" id="placeTerminalGrid"></div>
+    </section>
+  </section>
+</div>
+
+<dialog class="lightbox" id="travelLightbox" closedby="any" aria-label="Travel photo viewer">
+  <div class="lightbox-stage" id="tlbStage">
+    <img id="tlbImg" src="" alt="">
+  </div>
+  <div class="lightbox-bar">
+    <div class="lightbox-info">
+      <strong id="tlbTitle"></strong>
+      <div class="lb-meta" id="tlbMeta"></div>
+    </div>
+    <div class="lightbox-controls">
+      <button class="lightbox-btn icon-btn" type="button" id="tlbPrev" aria-label="Previous photo">←</button>
+      <button class="lightbox-btn icon-btn" type="button" id="tlbNext" aria-label="Next photo">→</button>
+      <button class="lightbox-btn" type="button" id="tlbClose">Close</button>
+    </div>
+  </div>
+</dialog>
+<script>window.__TRAVEL_DATA__ = {{ $jsonItems }};</script>
+{{ end }}
+
+{{ define "scripts" }}
+<script>
+  const travelData = Array.isArray(window.__TRAVEL_DATA__) ? window.__TRAVEL_DATA__ : [];
+  const viewBtns = Array.from(document.querySelectorAll('.seg-btn'));
+  const viewTimeline = document.getElementById('viewTimeline');
+  const viewPlaces = document.getElementById('viewPlaces');
+  const breadcrumbsEl = document.getElementById('placeBreadcrumbs');
+  const nodesEl = document.getElementById('placeNodes');
+  const terminalEl = document.getElementById('placeTerminal');
+  const terminalHeadEl = document.getElementById('placeTerminalHead');
+  const terminalGridEl = document.getElementById('placeTerminalGrid');
+
+  const LEVELS = ['country', 'state', 'spot'];
+  const LEVEL_UNITS = { country: ['state/province', 'states/provinces'], state: ['place', 'places'], spot: ['place', 'places'] };
+  let curPath = [];
+  let currentLightboxList = [];
+
+  const hashForPath = (path) => {
+    if (!path.length) return '#places';
+    return '#places/' + path.map(encodeURIComponent).join('/');
+  };
+
+  const parseHash = () => {
+    const raw = location.hash || '';
+    if (raw === '#places' || raw.startsWith('#places/')) {
+      const rest = raw === '#places' ? '' : raw.slice('#places/'.length);
+      const parts = rest ? rest.split('/').filter(Boolean).map(decodeURIComponent).slice(0, 3) : [];
+      return { view: 'places', path: parts };
+    }
+    return { view: 'timeline', path: [] };
+  };
+
+  const photosInPath = (path) => travelData.filter(it =>
+    path.every((val, idx) => it[LEVELS[idx]] === val)
+  );
+
+  const groupLevel = (path) => {
+    const depth = path.length;
+    const scoped = photosInPath(path);
+    const childKey = depth < 3 ? LEVELS[depth] : null;
+    const groupsMap = new Map();
+    const terminal = [];
+    scoped.forEach(it => {
+      const nextVal = childKey ? it[childKey] : '';
+      if (nextVal) {
+        if (!groupsMap.has(nextVal)) groupsMap.set(nextVal, []);
+        groupsMap.get(nextVal).push(it);
+      } else {
+        terminal.push(it);
+      }
+    });
+    const groups = Array.from(groupsMap.entries()).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+    return { groups, terminal, childKey };
+  };
+
+  const resolvePath = (rawPath) => {
+    const resolved = rawPath.slice(0, 3);
+    while (resolved.length < 3) {
+      const { groups, terminal } = groupLevel(resolved);
+      if (groups.length === 1 && terminal.length === 0) {
+        resolved.push(groups[0][0]);
+      } else {
+        break;
+      }
+    }
+    const crumbs = [{ label: 'All Places', target: [] }];
+    for (let i = 0; i < resolved.length; i++) {
+      let label = resolved[i];
+      const target = resolved.slice(0, i + 1);
+      while (i + 1 < resolved.length) {
+        const sub = groupLevel(resolved.slice(0, i + 1));
+        if (sub.groups.length === 1 && sub.terminal.length === 0) {
+          i++;
+          label += ' · ' + resolved[i];
+        } else {
+          break;
+        }
+      }
+      crumbs.push({ label, target });
+    }
+    return { path: resolved, crumbs };
+  };
+
+  const renderTree = (path, pushHash = false) => {
+    const { path: resolved, crumbs } = resolvePath(path);
+    curPath = resolved;
+    if (pushHash) {
+      const next = hashForPath(curPath);
+      if (location.hash !== next) history.pushState(null, '', next);
+    }
+
+    // Breadcrumbs
+    breadcrumbsEl.innerHTML = '';
+    crumbs.forEach((c, idx) => {
+      if (idx > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'bc-sep';
+        sep.textContent = '/';
+        breadcrumbsEl.appendChild(sep);
+      }
+      if (idx === crumbs.length - 1) {
+        const cur = document.createElement('span');
+        cur.className = 'bc-cur';
+        cur.textContent = c.label;
+        breadcrumbsEl.appendChild(cur);
+      } else {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'bc-btn';
+        btn.textContent = c.label;
+        btn.addEventListener('click', () => renderTree(c.target, true));
+        breadcrumbsEl.appendChild(btn);
+      }
+    });
+
+    const depth = curPath.length;
+    const { groups, terminal } = groupLevel(curPath);
+
+    // Flatten all photos at this level in visual order for level-wide lightbox navigation
+    const rawLevelItems = [];
+    groups.forEach(([, items]) => rawLevelItems.push(...items));
+    rawLevelItems.push(...terminal);
+    const levelPhotos = rawLevelItems.map(p => ({
+      full: p.full, title: p.title, date: p.dateHuman, place: p.place, exif: p.exif
+    }));
+
+    // Render child folder cards
+    nodesEl.innerHTML = '';
+    nodesEl.hidden = groups.length === 0;
+
+    groups.forEach(([name, items]) => {
+      const cover = items[0];
+      const isSingle = items.length === 1;
+      const dest = isSingle ? null : resolvePath([...curPath, name]);
+      const destLevel = isSingle ? null : groupLevel(dest.path);
+      const subCount = isSingle ? 0 : destLevel.groups.length;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'place-node' + (subCount > 0 ? ' has-children' : '');
+
+      const pic = document.createElement('picture');
+      const src = document.createElement('source');
+      src.type = 'image/webp';
+      src.srcset = cover.thumbWebp;
+      const img = document.createElement('img');
+      img.src = cover.thumb;
+      img.alt = name;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      pic.append(src, img);
+
+      const meta = document.createElement('div');
+      meta.className = 'place-node-body';
+      const titleRow = document.createElement('div');
+      titleRow.className = 'place-node-title';
+      const h = document.createElement('span');
+      h.textContent = name;
+      titleRow.appendChild(h);
+      if (!isSingle) {
+        const chev = document.createElement('span');
+        chev.className = 'place-chev';
+        chev.textContent = '›';
+        titleRow.appendChild(chev);
+      }
+
+      const sub = document.createElement('div');
+      sub.className = 'place-node-sub';
+      const photoLabel = `${items.length} ${items.length === 1 ? 'photo' : 'photos'}`;
+      if (subCount > 0 && destLevel.childKey) {
+        const unit = LEVEL_UNITS[destLevel.childKey][subCount === 1 ? 0 : 1];
+        sub.textContent = `${photoLabel} · ${subCount} ${unit}`;
+      } else {
+        sub.textContent = photoLabel;
+      }
+
+      meta.append(titleRow, sub);
+      card.append(pic, meta);
+      if (isSingle) {
+        card.addEventListener('click', () => {
+          currentLightboxList = levelPhotos;
+          showAt(rawLevelItems.indexOf(cover));
+          dialog.showModal();
+        });
+      } else {
+        card.addEventListener('click', () => renderTree([...curPath, name], true));
+      }
+      nodesEl.appendChild(card);
+    });
+
+    // Render terminal photo group at current level (auto-hidden when empty)
+    terminalGridEl.innerHTML = '';
+    terminalHeadEl.innerHTML = '';
+    if (terminal.length > 0) {
+      terminalEl.hidden = false;
+      if (groups.length > 0) {
+        const heading = document.createElement('h2');
+        heading.textContent = depth === 0 ? 'Other Places' : `More in ${curPath[depth - 1]}`;
+        const cnt = document.createElement('span');
+        cnt.className = 'tl-meta';
+        cnt.textContent = `${terminal.length} ${terminal.length === 1 ? 'photo' : 'photos'}`;
+        terminalHeadEl.append(heading, cnt);
+        terminalHeadEl.hidden = false;
+      } else {
+        const cnt = document.createElement('span');
+        cnt.className = 'tl-meta';
+        cnt.textContent = `${terminal.length} ${terminal.length === 1 ? 'photo' : 'photos'}`;
+        terminalHeadEl.appendChild(cnt);
+        terminalHeadEl.hidden = false;
+      }
+
+      terminal.forEach((it, idx) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'photo-tile travel-photo';
+        const pic = document.createElement('picture');
+        const src = document.createElement('source');
+        src.type = 'image/webp';
+        src.srcset = it.thumbWebp;
+        const img = document.createElement('img');
+        img.src = it.thumb;
+        img.alt = it.title;
+        img.loading = idx < 8 ? 'eager' : 'lazy';
+        img.decoding = 'async';
+        pic.append(src, img);
+
+        const cap = document.createElement('span');
+        cap.className = 'photo-caption';
+        cap.innerHTML = `${it.title}<br><span class="cap-sub">${it.dateShort}</span>`;
+        tile.append(pic, cap);
+        tile.addEventListener('click', () => {
+          currentLightboxList = levelPhotos;
+          showAt(rawLevelItems.indexOf(it));
+          dialog.showModal();
+        });
+        terminalGridEl.appendChild(tile);
+      });
+    } else {
+      terminalEl.hidden = true;
+    }
+  };
+
+  const setView = (v, path = [], pushHash = false) => {
+    const isPlaces = v === 'places';
+    viewTimeline.hidden = isPlaces;
+    viewPlaces.hidden = !isPlaces;
+    viewBtns.forEach(b => {
+      const active = b.dataset.view === v;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+    });
+    if (isPlaces) {
+      renderTree(path, pushHash);
+    } else if (pushHash && location.hash) {
+      history.pushState(null, '', location.pathname);
+    }
+  };
+
+  viewBtns.forEach(b => b.addEventListener('click', () => {
+    setView(b.dataset.view, [], true);
+  }));
+
+  window.addEventListener('hashchange', () => {
+    const st = parseHash();
+    setView(st.view, st.path, false);
+  });
+
+  // Initial state
+  const initState = parseHash();
+  if (initState.view === 'places') setView('places', initState.path, false);
+
+  // Shared native lightbox
+  const dialog = document.getElementById('travelLightbox');
+  const tlbImg = document.getElementById('tlbImg');
+  const tlbTitle = document.getElementById('tlbTitle');
+  const tlbMeta = document.getElementById('tlbMeta');
+  const tlbPrev = document.getElementById('tlbPrev');
+  const tlbNext = document.getElementById('tlbNext');
+  let curIdx = 0;
+
+  const showAt = (idx) => {
+    if (!currentLightboxList.length) return;
+    curIdx = (idx + currentLightboxList.length) % currentLightboxList.length;
+    const it = currentLightboxList[curIdx];
+    tlbImg.src = it.full;
+    tlbImg.alt = it.title;
+    tlbTitle.textContent = it.title;
+    const parts = [it.date];
+    if (it.place) parts.push(it.place);
+    if (it.exif) parts.push(it.exif);
+    if (currentLightboxList.length > 1) parts.push(`${curIdx + 1} / ${currentLightboxList.length}`);
+    tlbMeta.textContent = parts.join(' · ');
+    const hideNav = currentLightboxList.length <= 1;
+    tlbPrev.hidden = hideNav;
+    tlbNext.hidden = hideNav;
+  };
+
+  const timelineBtns = Array.from(viewTimeline.querySelectorAll('.travel-photo'));
+  timelineBtns.forEach((el, idx) => {
+    el.addEventListener('click', () => {
+      currentLightboxList = timelineBtns.map(b => ({
+        full: b.dataset.full, title: b.dataset.title, date: b.dataset.date, place: b.dataset.place, exif: b.dataset.exif
+      }));
+      showAt(idx);
+      dialog.showModal();
+    });
+  });
+
+  tlbPrev.addEventListener('click', () => showAt(curIdx - 1));
+  tlbNext.addEventListener('click', () => showAt(curIdx + 1));
+  document.getElementById('tlbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('tlbStage').addEventListener('click', (e) => {
+    if (e.target.id === 'tlbStage') dialog.close();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!dialog.open) return;
+    if (e.key === 'ArrowLeft') showAt(curIdx - 1);
+    if (e.key === 'ArrowRight') showAt(curIdx + 1);
+  });
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    });
+  }
+</script>
+{{ end }}

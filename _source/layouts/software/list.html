@@ -1,0 +1,19 @@
+{{ define "main" }}
+<div class="wrap wrap-narrow">
+  <div class="page-head">
+    <h1>{{ .Title }}</h1>
+    <p class="page-sub">{{ .Description }}</p>
+  </div>
+  <div class="article-list">
+    {{ range .RegularPagesRecursive }}
+    <a class="article-row" href="{{ .RelPermalink }}">
+      <div class="article-row-head">
+        <h3>{{ .Title }}</h3>
+        <span class="article-meta">{{ .Date.Format "Jan 2006" }} · {{ .ReadingTime }} min</span>
+      </div>
+      <p>{{ .Summary | plainify }}</p>
+    </a>
+    {{ end }}
+  </div>
+</div>
+{{ end }}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  {{- $pageTitle := cond .IsHome site.Title (printf "%s | %s" .Title site.Title) -}}
+  {{- $desc := (or .Description .Summary site.Params.description) | plainify | truncate 160 -}}
+  <title>{{ $pageTitle }}</title>
+  <meta name="description" content="{{ $desc }}">
+  <meta name="author" content="{{ site.Params.author }}">
+  <link rel="canonical" href="{{ .Permalink }}">
+  {{- with site.Params.favicon }}
+  <link rel="icon" href="{{ . | relURL }}" type="image/x-icon">
+  {{- end }}
+  {{- with .OutputFormats.Get "rss" }}
+  <link rel="alternate" type="application/rss+xml" title="{{ site.Title }}" href="{{ .Permalink }}">
+  {{- end }}
+
+  <!-- Open Graph & Twitter -->
+  <meta property="og:title" content="{{ .Title | default site.Title }}">
+  <meta property="og:description" content="{{ $desc }}">
+  <meta property="og:type" content="{{ cond .IsPage "article" "website" }}">
+  <meta property="og:url" content="{{ .Permalink }}">
+  <meta property="og:site_name" content="{{ site.Title }}">
+  {{- $ogImg := false -}}
+  {{- if and .Params.cover (not .Params.images) -}}
+    {{- $coverRes := .Resources.Get .Params.cover -}}
+    {{- if not $coverRes -}}
+      {{- $coverRes = resources.Get (strings.TrimPrefix "/" .Params.cover) -}}
+    {{- end -}}
+    {{- if and $coverRes (partial "should-process-image.html" $coverRes) -}}
+      {{- $ogW := cond (lt $coverRes.Width 1200) $coverRes.Width 1200 -}}
+      {{- $ogImg = $coverRes.Process (printf "resize %dx jpg q82" $ogW) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $ogImg }}
+  <meta property="og:image" content="{{ $ogImg.Permalink }}">
+  <meta property="og:image:width" content="{{ $ogImg.Width }}">
+  <meta property="og:image:height" content="{{ $ogImg.Height }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ $ogImg.Permalink }}">
+  {{- else if site.Params.avatar }}
+  <meta property="og:image" content="{{ site.Params.avatar | absURL }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:image" content="{{ site.Params.avatar | absURL }}">
+  {{- end }}
+  <meta name="twitter:title" content="{{ .Title | default site.Title }}">
+  <meta name="twitter:description" content="{{ $desc }}">
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem('ak-theme');
+      document.documentElement.setAttribute('data-theme', (saved === 'light' || saved === 'dark') ? saved : 'dark');
+    })();
+  </script>
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/">
+        <img src="{{ site.Params.avatar }}" alt="Adam Knox">
+        <span>Adam Knox</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="/photography/"{{ if eq .Section "photography" }} class="active"{{ end }}>Photography</a>
+        <a href="/travel/"{{ if eq .Section "travel" }} class="active"{{ end }}>Travel</a>
+        <a href="/recipes/"{{ if eq .Section "recipes" }} class="active"{{ end }}>Recipes</a>
+        {{- if site.Params.enableSoftware }}
+        <a href="/software/"{{ if eq .Section "software" }} class="active"{{ end }}>Software</a>
+        {{- end }}
+        <a href="/about/"{{ if eq .RelPermalink "/about/" }} class="active"{{ end }}>About</a>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
+      </nav>
+    </div>
+  </header>
+  <main>{{ block "main" . }}{{ end }}</main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>© 2019–2026 Adam Knox</span>
+      <span>Photography · Travel · Recipes{{ if site.Params.enableSoftware }} · Software{{ end }}</span>
+    </div>
+  </footer>
+  <script>
+    const btn = document.getElementById('themeToggle');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme');
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem('ak-theme', next);
+      });
+    }
+  </script>
+  {{ block "scripts" . }}{{ end }}
+</body>
+</html>

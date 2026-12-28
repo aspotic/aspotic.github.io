@@ -1,39 +1,347 @@
-{{ define "pagination" }}
-  {{ .Store.Set "dreamPaginator" (.Paginate (where site.RegularPages "Type" "posts")) }}
-{{ end }}
+{{ define "main" }}
+{{- $allPhotos := where site.RegularPages "Section" "photography" -}}
+{{- $nonTravel := slice -}}
+{{- range $allPhotos -}}
+  {{- if not (in (.Params.categories | default slice) "Travel") -}}
+    {{- $nonTravel = $nonTravel | append . -}}
+  {{- end -}}
+{{- end -}}
 
-{{ define "main"}}
+{{- /* Assign 2 unique non-travel photos per category (rarest-first to avoid duplicates) */ -}}
+{{- $assignOrder := slice "Aurora" "City" "Water" "Night" "Sky" "Nature" -}}
+{{- $displayOrder := slice "Night" "Sky" "Nature" "Water" "City" "Aurora" -}}
+{{- $catScratch := newScratch -}}
+{{- $usedPhotos := slice -}}
+{{- range $cat := $assignOrder -}}
+  {{- $catLower := lower $cat -}}
+  {{- $picked := slice -}}
+  {{- range $p := $nonTravel -}}
+    {{- if lt (len $picked) 2 -}}
+      {{- if not (in $usedPhotos $p.RelPermalink) -}}
+        {{- $matched := false -}}
+        {{- range ($p.Params.tags | default slice) -}}
+          {{- if eq (lower .) $catLower -}}
+            {{- $matched = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $matched -}}
+          {{- $picked = $picked | append $p -}}
+          {{- $usedPhotos = $usedPhotos | append $p.RelPermalink -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $catScratch.Set $cat $picked -}}
+{{- end -}}
 
-{{ $paginator := .Store.Get "dreamPaginator" }}
+{{- $travelData := partial "travel-items.html" . -}}
+{{- $travelItems := $travelData.items -}}
+{{- $otherCountries := slice -}}
+{{- range $c := $travelData.countries -}}
+  {{- if ne $c "Canada" -}}
+    {{- $otherCountries = $otherCountries | append (dict "country" $c "avail" (len (where $travelItems "country" $c))) -}}
+  {{- end -}}
+{{- end -}}
+{{- $otherCountries = sort $otherCountries "avail" "desc" -}}
+{{- $orderedCountries := slice -}}
+{{- if in $travelData.countries "Canada" -}}
+  {{- $orderedCountries = $orderedCountries | append (dict "country" "Canada" "avail" (len (where $travelItems "country" "Canada"))) -}}
+{{- end -}}
+{{- range $otherCountries -}}
+  {{- $orderedCountries = $orderedCountries | append . -}}
+{{- end -}}
 
-{{ if site.Params.zenMode }}
-<div class="dream-zen-posts max-w-[65ch] mt-8 mx-auto px-4 space-y-8">
-{{ range $paginator.Pages }}
-  {{ .Render "zen-summary" }}
-{{ end }}
-</div>
-{{ else }}
-<div class="dream-grid flex-wrap items-start md:flex">
-  {{ range $i, $p := $paginator.Pages }}
-  <div class="w-full md:w-1/2 lg:w-1/3 xl:w-1/4 p-4 dream-column">
-    {{ partial "summary-card.html" (dict "page" $p "index" $i) }}
+{{- /* Even expansion: start Canada min 4 / others min 2, expand lowest-count eligible country by +2 (Canada wins ties) */ -}}
+{{- $allocScratch := newScratch -}}
+{{- $curTotal := 0 -}}
+{{- range $entry := $orderedCountries -}}
+  {{- $base := cond (eq $entry.country "Canada") 4 2 -}}
+  {{- $init := cond (lt $entry.avail $base) $entry.avail $base -}}
+  {{- $allocScratch.Set $entry.country $init -}}
+  {{- $curTotal = add $curTotal $init -}}
+{{- end -}}
+{{- $targetTotal := 12 -}}
+{{- range seq 12 -}}
+  {{- if lt $curTotal $targetTotal -}}
+    {{- $bestCountry := "" -}}
+    {{- $bestAlloc := 999999 -}}
+    {{- $bestStep := 0 -}}
+    {{- range $entry := $orderedCountries -}}
+      {{- $cur := $allocScratch.Get $entry.country -}}
+      {{- if lt $cur $entry.avail -}}
+        {{- if lt $cur $bestAlloc -}}
+          {{- $bestAlloc = $cur -}}
+          {{- $bestCountry = $entry.country -}}
+          {{- $rem := sub $entry.avail $cur -}}
+          {{- $bestStep = cond (lt $rem 2) $rem 2 -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if and $bestCountry (gt $bestStep 0) -}}
+      {{- $allocScratch.Set $bestCountry (add $bestAlloc $bestStep) -}}
+      {{- $curTotal = add $curTotal $bestStep -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $travelGroups := slice -}}
+{{- range $entry := $orderedCountries -}}
+  {{- $divMode := "state" -}}
+  {{- if eq $entry.country "Canada" -}}
+    {{- $divMode = "stateSpot" -}}
+  {{- else if eq $entry.country "Mexico" -}}
+    {{- $divMode = "spot" -}}
+  {{- end -}}
+  {{- $travelGroups = $travelGroups | append (dict "country" $entry.country "count" ($allocScratch.Get $entry.country) "divMode" $divMode) -}}
+{{- end -}}
+
+<div class="wrap">
+  <section class="home-intro">
+    <h1>Adam Knox</h1>
+    <p>{{ if site.Params.enableSoftware }}Photography from the road, tested recipes, and software engineering notes.{{ else }}Photography, travel, and tested recipes.{{ end }}</p>
+  </section>
+
+  <div class="home-columns">
+    <section class="home-col">
+      <div class="col-head">
+        <h2>Photography</h2>
+        <a href="/photography/">All {{ len $nonTravel }} →</a>
+      </div>
+      {{- $pIdx := 0 -}}
+      {{- range $cat := $displayOrder -}}
+        {{- $catPhotos := $catScratch.Get $cat | default slice -}}
+        {{- if gt (len $catPhotos) 0 }}
+        <a class="col-group-break" href="/photography/#{{ $cat }}"><span>{{ $cat }}</span></a>
+        <div class="col-photo-grid">
+          {{- range $p := $catPhotos }}
+          {{- $fullUrl := $p.Params.cover -}}
+          {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+            {{- $fullUrl = (.Process "resize 1600x webp q85").RelPermalink -}}
+          {{- end }}
+          <button class="photo-tile home-photo" type="button"
+            data-col="photography"
+            data-full="{{ $fullUrl }}"
+            data-title="{{ $p.Title }}"
+            data-date="{{ $p.Date.Format "Jan 2, 2006" }}"
+            data-place="{{ $cat }}"
+            data-exif="">
+            {{ partial "responsive-image.html" (dict
+              "page" $p "src" $p.Params.cover "alt" $p.Title
+              "widths" (slice 480 800) "fallbackWidth" 800
+              "sizes" "(max-width: 959px) 50vw, 18vw"
+              "loading" (cond (lt $pIdx 4) "" "lazy")
+              "fetchpriority" (cond (eq $pIdx 0) "high" "")
+            ) }}
+            <span class="photo-caption">{{ $p.Title }}</span>
+          </button>
+          {{- $pIdx = add $pIdx 1 -}}
+          {{- end }}
+        </div>
+        {{- end -}}
+      {{- end }}
+    </section>
+
+    <section class="home-col">
+      <div class="col-head">
+        <h2>Recipes</h2>
+        <a href="/recipes/">All {{ len (where site.RegularPages "Section" "recipes") }} →</a>
+      </div>
+      <div class="col-recipe-list">
+        {{ range (where site.RegularPages "Section" "recipes") }}
+        <a class="col-recipe-card" href="{{ .RelPermalink }}">
+          {{ partial "responsive-image.html" (dict
+            "page" . "src" .Params.cover "alt" .Title
+            "widths" (slice 480) "fallbackWidth" 480
+            "sizes" "108px"
+            "loading" "lazy"
+          ) }}
+          <div class="col-recipe-body">
+            <h3>{{ .Title }}</h3>
+            <div class="tag-row">
+              {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+            </div>
+          </div>
+        </a>
+        {{ end }}
+      </div>
+    </section>
+
+    <section class="home-col">
+      <div class="col-head">
+        <h2>Travel</h2>
+        <div class="col-links">
+          <a href="/travel/#places">By Place</a>
+          <span class="sep">·</span>
+          <a href="/travel/">All {{ len $travelItems }} →</a>
+        </div>
+      </div>
+      {{- $tIdx := 0 -}}
+      {{- range $grp := $travelGroups -}}
+        {{- $country := $grp.country -}}
+        {{- $target := $grp.count -}}
+        {{- $pool := where $travelItems "country" $country -}}
+        {{- $picked := slice -}}
+        {{- $usedFull := slice -}}
+        {{- $seenKeys := slice -}}
+        {{- /* Pass 1: maximize geographic diversity across states/spots */ -}}
+        {{- range $it := $pool -}}
+          {{- if lt (len $picked) $target -}}
+            {{- $key := $it.spot -}}
+            {{- if eq $grp.divMode "stateSpot" -}}
+              {{- $key = printf "%s|%s" $it.state $it.spot -}}
+            {{- else if eq $grp.divMode "state" -}}
+              {{- $key = $it.state -}}
+            {{- end -}}
+            {{- if and $key (not (in $seenKeys $key)) -}}
+              {{- $picked = $picked | append $it -}}
+              {{- $seenKeys = $seenKeys | append $key -}}
+              {{- $usedFull = $usedFull | append $it.page.RelPermalink -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- /* Pass 2: fill any remaining slots by capture date desc */ -}}
+        {{- range $it := $pool -}}
+          {{- if lt (len $picked) $target -}}
+            {{- if not (in $usedFull $it.page.RelPermalink) -}}
+              {{- $picked = $picked | append $it -}}
+              {{- $usedFull = $usedFull | append $it.page.RelPermalink -}}
+            {{- end -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if gt (len $picked) 0 }}
+        <a class="col-group-break" href="{{ printf "/travel/#places/%s" (replace $country " " "%20") | safeURL }}"><span>{{ $country }}</span></a>
+        <div class="col-photo-grid">
+          {{- range $it := $picked }}
+          <button class="photo-tile home-photo" type="button"
+            data-col="travel"
+            data-full="{{ $it.full }}"
+            data-title="{{ $it.title }}"
+            data-date="{{ $it.dateHuman }}"
+            data-place="{{ $it.place }}"
+            data-exif="{{ $it.exif }}">
+            {{ partial "responsive-image.html" (dict
+              "page" $it.page "src" $it.cover "alt" $it.title
+              "widths" (slice 480 800) "fallbackWidth" 800
+              "sizes" "(max-width: 959px) 50vw, 18vw"
+              "loading" (cond (lt $tIdx 2) "" "lazy")
+            ) }}
+            <span class="photo-caption">{{ $it.title }}</span>
+          </button>
+          {{- $tIdx = add $tIdx 1 -}}
+          {{- end }}
+        </div>
+        {{- end -}}
+      {{- end }}
+    </section>
+
+    {{ if site.Params.enableSoftware }}
+    <section class="home-col">
+      <div class="col-head">
+        <h2>Software</h2>
+        <a href="/software/">View all →</a>
+      </div>
+      <div class="article-list">
+        {{ range (where site.RegularPages "Section" "software") }}
+        <a class="article-row" href="{{ .RelPermalink }}">
+          <div class="article-row-head">
+            <h3>{{ .Title }}</h3>
+          </div>
+          <span class="article-meta">{{ .Date.Format "Jan 2006" }} · {{ .ReadingTime }} min</span>
+          <p>{{ .Summary | plainify }}</p>
+        </a>
+        {{ end }}
+      </div>
+    </section>
+    {{ end }}
   </div>
-  {{ end }}
 </div>
+
+<dialog class="lightbox" id="homeLightbox" closedby="any" aria-label="Photo viewer">
+  <div class="lightbox-stage" id="hlbStage">
+    <img id="hlbImg" src="" alt="">
+  </div>
+  <div class="lightbox-bar">
+    <div class="lightbox-info">
+      <strong id="hlbTitle"></strong>
+      <div class="lb-meta" id="hlbMeta"></div>
+    </div>
+    <div class="lightbox-controls">
+      <button class="lightbox-btn icon-btn" type="button" id="hlbPrev" aria-label="Previous photo">←</button>
+      <button class="lightbox-btn icon-btn" type="button" id="hlbNext" aria-label="Next photo">→</button>
+      <button class="lightbox-btn" type="button" id="hlbClose">Close</button>
+    </div>
+  </div>
+</dialog>
 {{ end }}
 
-{{ if gt $paginator.TotalPages 1 }}
-<div class="flex justify-center mt-8">
-  {{ partial "paginator.html" (dict "paginator" $paginator) }}
-</div>
-{{ end }}
+{{ define "scripts" }}
+<script>
+  const dialog = document.getElementById('homeLightbox');
+  const hlbImg = document.getElementById('hlbImg');
+  const hlbTitle = document.getElementById('hlbTitle');
+  const hlbMeta = document.getElementById('hlbMeta');
+  const hlbPrev = document.getElementById('hlbPrev');
+  const hlbNext = document.getElementById('hlbNext');
+  const allBtns = Array.from(document.querySelectorAll('.home-photo'));
 
-{{ end }}
+  let currentList = [];
+  let curIdx = 0;
 
-{{ define "js" }}
+  const showAt = (idx) => {
+    if (!currentList.length) return;
+    curIdx = (idx + currentList.length) % currentList.length;
+    const it = currentList[curIdx];
+    hlbImg.src = it.full;
+    hlbImg.alt = it.title;
+    hlbTitle.textContent = it.title;
+    const parts = [it.date];
+    if (it.place) parts.push(it.place);
+    if (it.exif) parts.push(it.exif);
+    if (currentList.length > 1) parts.push(`${curIdx + 1} / ${currentList.length}`);
+    hlbMeta.textContent = parts.join(' · ');
+    const hideNav = currentList.length <= 1;
+    hlbPrev.hidden = hideNav;
+    hlbNext.hidden = hideNav;
+  };
 
-{{ if site.Params.Experimental.jsDate }}
-  {{ partial "luxon.html" . }}
-{{ end }}
+  const toItem = (b) => ({
+    full: b.dataset.full,
+    title: b.dataset.title,
+    date: b.dataset.date,
+    place: b.dataset.place,
+    exif: b.dataset.exif
+  });
 
+  allBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const col = btn.dataset.col;
+      const colBtns = allBtns.filter(b => b.dataset.col === col);
+      currentList = colBtns.map(toItem);
+      showAt(colBtns.indexOf(btn));
+      dialog.showModal();
+    });
+  });
+
+  hlbPrev.addEventListener('click', () => showAt(curIdx - 1));
+  hlbNext.addEventListener('click', () => showAt(curIdx + 1));
+  document.getElementById('hlbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('hlbStage').addEventListener('click', (e) => {
+    if (e.target.id === 'hlbStage') dialog.close();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!dialog.open) return;
+    if (e.key === 'ArrowLeft') showAt(curIdx - 1);
+    if (e.key === 'ArrowRight') showAt(curIdx + 1);
+  });
+
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    dialog.addEventListener('click', (event) => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
+      if (!inside) dialog.close();
+    });
+  }
+</script>
 {{ end }}
