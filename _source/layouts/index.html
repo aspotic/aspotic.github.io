@@ -94,6 +94,57 @@
   {{- $travelGroups = $travelGroups | append (dict "country" $entry.country "count" ($allocScratch.Get $entry.country) "divMode" $divMode) -}}
 {{- end -}}
 
+{{- /* Build rotation pools for each visible homepage group */ -}}
+{{- $homePools := newScratch -}}
+{{- range $cat := $displayOrder -}}
+  {{- $catLower := lower $cat -}}
+  {{- $poolList := slice -}}
+  {{- range $p := $nonTravel -}}
+    {{- $matched := false -}}
+    {{- range ($p.Params.tags | default slice) -}}
+      {{- if eq (lower .) $catLower -}}
+        {{- $matched = true -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $matched -}}
+      {{- $thumb := $p.Params.cover -}}
+      {{- $thumbWebp := $p.Params.cover -}}
+      {{- $full := $p.Params.cover -}}
+      {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+        {{- $tw := cond (lt .Width 480) .Width 480 -}}
+        {{- $thumb = (.Process (printf "resize %dx jpg q82" $tw)).RelPermalink -}}
+        {{- $thumbWebp = (.Process (printf "resize %dx webp q82" $tw)).RelPermalink -}}
+        {{- $full = (.Process "resize 1600x webp q85").RelPermalink -}}
+      {{- end -}}
+      {{- $poolList = $poolList | append (dict
+        "thumb" $thumb
+        "thumbWebp" $thumbWebp
+        "full" $full
+        "title" $p.Title
+        "date" ($p.Date.Format "Jan 2, 2006")
+        "place" $cat
+        "exif" ""
+      ) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $homePools.Set (printf "photo:%s" $cat) $poolList -}}
+{{- end -}}
+{{- range $grp := $travelGroups -}}
+  {{- $tList := slice -}}
+  {{- range (where $travelItems "country" $grp.country) -}}
+    {{- $tList = $tList | append (dict
+      "thumb" .thumb
+      "thumbWebp" .thumbWebp
+      "full" .full
+      "title" .title
+      "date" .dateHuman
+      "place" .place
+      "exif" .exif
+    ) -}}
+  {{- end -}}
+  {{- $homePools.Set (printf "travel:%s" $grp.country) $tList -}}
+{{- end -}}
+
 <div class="wrap">
   <section class="home-intro">
     <h1>Adam Knox</h1>
@@ -119,6 +170,7 @@
           {{- end }}
           <button class="photo-tile home-photo" type="button"
             data-col="photography"
+            data-group="photo:{{ $cat }}"
             data-full="{{ $fullUrl }}"
             data-title="{{ $p.Title }}"
             data-date="{{ $p.Date.Format "Jan 2, 2006" }}"
@@ -213,6 +265,7 @@
           {{- range $it := $picked }}
           <button class="photo-tile home-photo" type="button"
             data-col="travel"
+            data-group="travel:{{ $country }}"
             data-full="{{ $it.full }}"
             data-title="{{ $it.title }}"
             data-date="{{ $it.dateHuman }}"
@@ -271,6 +324,7 @@
     </div>
   </div>
 </dialog>
+<script>window.__HOME_POOLS__ = {{ $homePools.Values }};</script>
 {{ end }}
 
 {{ define "scripts" }}
@@ -342,6 +396,155 @@
         rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
       if (!inside) dialog.close();
     });
+  }
+
+  // Periodically crossfade eligible homepage tiles through their own group's photos
+  const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pools = (window.__HOME_POOLS__ && typeof window.__HOME_POOLS__ === 'object') ? window.__HOME_POOLS__ : {};
+  if (!prefersReducedMotion) {
+    const groupCounts = new Map();
+    allBtns.forEach(b => {
+      const g = b.dataset.group;
+      groupCounts.set(g, (groupCounts.get(g) || 0) + 1);
+    });
+    const eligibleBtns = allBtns.filter(b => {
+      const g = b.dataset.group;
+      const pool = Array.isArray(pools[g]) ? pools[g] : [];
+      return pool.length > (groupCounts.get(g) || 0);
+    });
+
+    if (eligibleBtns.length > 0) {
+      const groupCursor = new Map();
+      const shuffle = (arr) => {
+        const out = arr.slice();
+        for (let i = out.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+        }
+        return out;
+      };
+
+      const buildQueue = (lastBtn) => {
+        const photoBtns = shuffle(eligibleBtns.filter(b => b.dataset.col === 'photography'));
+        const travelBtns = shuffle(eligibleBtns.filter(b => b.dataset.col === 'travel'));
+        const mixed = [];
+        const maxLen = Math.max(photoBtns.length, travelBtns.length);
+        for (let i = 0; i < maxLen; i++) {
+          if (i < photoBtns.length) mixed.push(photoBtns[i]);
+          if (i < travelBtns.length) mixed.push(travelBtns[i]);
+        }
+        if (mixed.length > 1 && lastBtn && mixed[0] === lastBtn) {
+          const first = mixed.shift();
+          mixed.push(first);
+        }
+        return mixed;
+      };
+
+      let queue = buildQueue(null);
+      let lastBtn = null;
+
+      const visibleFullSet = () => new Set(allBtns.map(b => b.dataset.full));
+
+      const pickNextForGroup = (groupKey, inUse) => {
+        const pool = pools[groupKey] || [];
+        if (!pool.length) return null;
+        const start = groupCursor.get(groupKey) || 0;
+        for (let offset = 0; offset < pool.length; offset++) {
+          const idx = (start + offset) % pool.length;
+          const cand = pool[idx];
+          if (cand && cand.full && !inUse.has(cand.full)) {
+            groupCursor.set(groupKey, (idx + 1) % pool.length);
+            return cand;
+          }
+        }
+        return null;
+      };
+
+      const stepFade = () => {
+        if (dialog.open || document.hidden) return;
+        if (!queue.length) queue = buildQueue(lastBtn);
+
+        let target = null;
+        let nextItem = null;
+        const inUse = visibleFullSet();
+
+        for (let tries = 0; tries < queue.length; tries++) {
+          const candBtn = queue.shift();
+          if (!candBtn || candBtn.dataset.fading === '1' || candBtn.matches(':hover') || document.activeElement === candBtn) {
+            queue.push(candBtn);
+            continue;
+          }
+          const candItem = pickNextForGroup(candBtn.dataset.group, inUse);
+          if (candItem) {
+            target = candBtn;
+            nextItem = candItem;
+            break;
+          }
+          queue.push(candBtn);
+        }
+        if (!target || !nextItem) return;
+
+        lastBtn = target;
+        target.dataset.fading = '1';
+        const srcUrl = nextItem.thumbWebp || nextItem.thumb;
+        const preload = new Image();
+        preload.src = srcUrl;
+
+        const runSwap = () => {
+          if (dialog.open || document.hidden || target.matches(':hover') || visibleFullSet().has(nextItem.full)) {
+            delete target.dataset.fading;
+            return;
+          }
+          const caption = target.querySelector('.photo-caption');
+          const incoming = document.createElement('img');
+          incoming.className = 'tile-fade-in';
+          incoming.src = srcUrl;
+          incoming.alt = '';
+          if (caption) target.insertBefore(incoming, caption);
+          else target.appendChild(incoming);
+
+          target.dataset.full = nextItem.full;
+          target.dataset.title = nextItem.title;
+          target.dataset.date = nextItem.date;
+          target.dataset.place = nextItem.place || '';
+          target.dataset.exif = nextItem.exif || '';
+          if (caption) caption.textContent = nextItem.title;
+
+          void incoming.offsetWidth;
+          incoming.classList.add('is-visible');
+
+          let finalized = false;
+          const finalize = () => {
+            if (finalized) return;
+            finalized = true;
+            const pic = target.querySelector('picture');
+            if (pic) {
+              const webpSrc = pic.querySelector('source[type="image/webp"]');
+              if (webpSrc) webpSrc.setAttribute('srcset', nextItem.thumbWebp || srcUrl);
+              const baseImg = pic.querySelector('img');
+              if (baseImg) {
+                baseImg.removeAttribute('srcset');
+                baseImg.src = nextItem.thumb || srcUrl;
+                baseImg.alt = nextItem.title;
+              }
+            }
+            incoming.remove();
+            delete target.dataset.fading;
+          };
+          incoming.addEventListener('transitionend', finalize, { once: true });
+          setTimeout(finalize, 1050);
+        };
+
+        if (typeof preload.decode === 'function') {
+          preload.decode().then(runSwap).catch(() => { delete target.dataset.fading; });
+        } else {
+          preload.onload = runSwap;
+          preload.onerror = () => { delete target.dataset.fading; };
+        }
+      };
+
+      setInterval(stepFade, 3200);
+    }
   }
 </script>
 {{ end }}

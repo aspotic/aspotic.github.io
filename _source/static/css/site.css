@@ -135,12 +135,25 @@ main { flex: 1; padding: 2.5rem 0 4rem; }
   position: relative; display: block; width: 100%; overflow: hidden; border-radius: 10px;
   aspect-ratio: 4 / 3; background: var(--surface-subtle); border: 0; padding: 0; cursor: pointer;
 }
+.photo-tile picture { display: block; width: 100%; height: 100%; }
 .photo-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
 .photo-tile:hover img { transform: scale(1.03); }
+.photo-tile .tile-fade-in {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 850ms ease-in-out;
+  z-index: 1;
+}
+.photo-tile .tile-fade-in.is-visible { opacity: 1; }
 .photo-caption {
   position: absolute; inset: auto 0 0 0; padding: 1.5rem 0.75rem 0.6rem;
   background: linear-gradient(transparent, rgba(0,0,0,0.72)); color: #fff; font-size: 0.8rem;
-  font-weight: 500; opacity: 0; transition: opacity 0.2s ease; text-align: left;
+  font-weight: 500; opacity: 0; transition: opacity 0.2s ease; text-align: left; z-index: 2;
 }
 .photo-tile:hover .photo-caption, .masonry-item:hover .photo-caption { opacity: 1; }
 
