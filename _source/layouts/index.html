@@ -157,39 +157,41 @@
         <h2>Photography</h2>
         <a href="/photography/">All {{ len $nonTravel }} →</a>
       </div>
-      {{- $pIdx := 0 -}}
-      {{- range $cat := $displayOrder -}}
-        {{- $catPhotos := $catScratch.Get $cat | default slice -}}
-        {{- if gt (len $catPhotos) 0 }}
-        <a class="col-group-break" href="/photography/#{{ $cat }}"><span>{{ $cat }}</span></a>
-        <div class="col-photo-grid">
-          {{- range $p := $catPhotos }}
-          {{- $fullUrl := $p.Params.cover -}}
-          {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
-            {{- $fullUrl = (.Process "resize 1600x webp q85").RelPermalink -}}
-          {{- end }}
-          <button class="photo-tile home-photo" type="button"
-            data-col="photography"
-            data-group="photo:{{ $cat }}"
-            data-full="{{ $fullUrl }}"
-            data-title="{{ $p.Title }}"
-            data-date="{{ $p.Date.Format "Jan 2, 2006" }}"
-            data-place="{{ $cat }}"
-            data-exif="">
-            {{ partial "responsive-image.html" (dict
-              "page" $p "src" $p.Params.cover "alt" $p.Title
-              "widths" (slice 480 800) "fallbackWidth" 800
-              "sizes" "(max-width: 959px) 50vw, 18vw"
-              "loading" (cond (lt $pIdx 4) "" "lazy")
-              "fetchpriority" (cond (eq $pIdx 0) "high" "")
-            ) }}
-            <span class="photo-caption">{{ $p.Title }}</span>
-          </button>
-          {{- $pIdx = add $pIdx 1 -}}
-          {{- end }}
-        </div>
-        {{- end -}}
-      {{- end }}
+      <div class="home-col-body">
+        {{- $pIdx := 0 -}}
+        {{- range $cat := $displayOrder -}}
+          {{- $catPhotos := $catScratch.Get $cat | default slice -}}
+          {{- if gt (len $catPhotos) 0 }}
+          <a class="col-group-break" href="/photography/#{{ $cat }}"><span>{{ $cat }}</span></a>
+          <div class="col-photo-grid">
+            {{- range $p := $catPhotos }}
+            {{- $fullUrl := $p.Params.cover -}}
+            {{- with resources.Get (strings.TrimPrefix "/" $p.Params.cover) -}}
+              {{- $fullUrl = (.Process "resize 1600x webp q85").RelPermalink -}}
+            {{- end }}
+            <button class="photo-tile home-photo" type="button"
+              data-col="photography"
+              data-group="photo:{{ $cat }}"
+              data-full="{{ $fullUrl }}"
+              data-title="{{ $p.Title }}"
+              data-date="{{ $p.Date.Format "Jan 2, 2006" }}"
+              data-place="{{ $cat }}"
+              data-exif="">
+              {{ partial "responsive-image.html" (dict
+                "page" $p "src" $p.Params.cover "alt" $p.Title
+                "widths" (slice 480 800) "fallbackWidth" 800
+                "sizes" "(max-width: 959px) 50vw, 18vw"
+                "loading" (cond (lt $pIdx 4) "" "lazy")
+                "fetchpriority" (cond (eq $pIdx 0) "high" "")
+              ) }}
+              <span class="photo-caption">{{ $p.Title }}</span>
+            </button>
+            {{- $pIdx = add $pIdx 1 -}}
+            {{- end }}
+          </div>
+          {{- end -}}
+        {{- end }}
+      </div>
     </section>
 
     <section class="home-col">
@@ -197,23 +199,65 @@
         <h2>Recipes</h2>
         <a href="/recipes/">All {{ len (where site.RegularPages "Section" "recipes") }} →</a>
       </div>
-      <div class="col-recipe-list">
-        {{ range (where site.RegularPages "Section" "recipes") }}
-        <a class="col-recipe-card" href="{{ .RelPermalink }}">
-          {{ partial "responsive-image.html" (dict
-            "page" . "src" .Params.cover "alt" .Title
-            "widths" (slice 480) "fallbackWidth" 480
-            "sizes" "108px"
-            "loading" "lazy"
-          ) }}
-          <div class="col-recipe-body">
-            <h3>{{ .Title }}</h3>
-            <div class="tag-row">
-              {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+      {{- $savoryRecipes := slice -}}
+      {{- $sweetRecipes := slice -}}
+      {{- range (where site.RegularPages "Section" "recipes") -}}
+        {{- $isSweet := false -}}
+        {{- range (.Params.tags | default slice) -}}
+          {{- $tl := lower . -}}
+          {{- if or (eq $tl "desert") (eq $tl "dessert") (eq $tl "sweet") -}}
+            {{- $isSweet = true -}}
+          {{- end -}}
+        {{- end -}}
+        {{- if $isSweet -}}
+          {{- $sweetRecipes = $sweetRecipes | append . -}}
+        {{- else -}}
+          {{- $savoryRecipes = $savoryRecipes | append . -}}
+        {{- end -}}
+      {{- end }}
+      <div class="home-col-body home-col-recipes">
+        {{- if gt (len $savoryRecipes) 0 }}
+        <div class="col-group-break"><span>Savory</span></div>
+        <div class="col-recipe-half">
+          {{- range $savoryRecipes }}
+          <a class="col-recipe-card" href="{{ .RelPermalink }}">
+            {{ partial "responsive-image.html" (dict
+              "page" . "src" .Params.cover "alt" .Title
+              "widths" (slice 480) "fallbackWidth" 480
+              "sizes" "96px"
+              "loading" "lazy"
+            ) }}
+            <div class="col-recipe-body">
+              <h3>{{ .Title }}</h3>
+              <div class="tag-row">
+                {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+              </div>
             </div>
-          </div>
-        </a>
-        {{ end }}
+          </a>
+          {{- end }}
+        </div>
+        {{- end }}
+        {{- if gt (len $sweetRecipes) 0 }}
+        <div class="col-group-break"><span>Sweet</span></div>
+        <div class="col-recipe-half">
+          {{- range $sweetRecipes }}
+          <a class="col-recipe-card" href="{{ .RelPermalink }}">
+            {{ partial "responsive-image.html" (dict
+              "page" . "src" .Params.cover "alt" .Title
+              "widths" (slice 480) "fallbackWidth" 480
+              "sizes" "96px"
+              "loading" "lazy"
+            ) }}
+            <div class="col-recipe-body">
+              <h3>{{ .Title }}</h3>
+              <div class="tag-row">
+                {{ range first 2 .Params.tags }}<span class="mini-tag">{{ . }}</span>{{ end }}
+              </div>
+            </div>
+          </a>
+          {{- end }}
+        </div>
+        {{- end }}
       </div>
     </section>
 
@@ -226,6 +270,7 @@
           <a href="/travel/">All {{ len $travelItems }} →</a>
         </div>
       </div>
+      <div class="home-col-body">
       {{- $tIdx := 0 -}}
       {{- range $grp := $travelGroups -}}
         {{- $country := $grp.country -}}
@@ -284,6 +329,7 @@
         </div>
         {{- end -}}
       {{- end }}
+      </div>
     </section>
 
     {{ if site.Params.enableSoftware }}
