@@ -125,6 +125,256 @@
       });
     }
   </script>
+  {{- if or .IsHome (and .IsSection (in (slice "photography" "travel-photos") .Section)) }}
+  <script>
+    window.__createLightboxAnimator = ({ dialog, stage, img, getSourceEl }) => {
+      const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let closing = false;
+      let activeTimer = null;
+      let hiddenTile = null;
+      let fullTarget = '';
+      let animating = false;
+
+      const restoreTile = () => {
+        if (hiddenTile) {
+          hiddenTile.style.visibility = '';
+          hiddenTile = null;
+        }
+      };
+
+      const clearImgStyles = (keepSize = false) => {
+        img.style.transform = '';
+        img.style.transformOrigin = '';
+        img.style.clipPath = '';
+        img.style.transition = '';
+        img.style.opacity = '';
+        img.style.willChange = '';
+        if (!keepSize) {
+          img.style.width = '';
+          img.style.height = '';
+        }
+      };
+
+      const computeContainBox = (stageEl, natW, natH, fallbackW, fallbackH) => {
+        const sR = stageEl.getBoundingClientRect();
+        const cs = getComputedStyle(stageEl);
+        const padL = parseFloat(cs.paddingLeft) || 0;
+        const padR = parseFloat(cs.paddingRight) || 0;
+        const padT = parseFloat(cs.paddingTop) || 0;
+        const padB = parseFloat(cs.paddingBottom) || 0;
+        const availW = Math.max(40, sR.width - padL - padR);
+        const availH = Math.max(40, sR.height - padT - padB);
+        const ratio = (natW > 0 && natH > 0) ? (natW / natH) : (fallbackW / Math.max(1, fallbackH));
+        let width = availW;
+        let height = width / ratio;
+        if (height > availH) {
+          height = availH;
+          width = height * ratio;
+        }
+        return {
+          left: sR.left + padL + (availW - width) / 2,
+          top: sR.top + padT + (availH - height) / 2,
+          width,
+          height
+        };
+      };
+
+      const flipParams = (srcRect, dstRect) => {
+        const s = Math.max(srcRect.width / Math.max(1, dstRect.width), srcRect.height / Math.max(1, dstRect.height));
+        const cropX = Math.max(0, (dstRect.width - srcRect.width / s) / 2);
+        const cropY = Math.max(0, (dstRect.height - srcRect.height / s) / 2);
+        const dx = (srcRect.left + srcRect.width / 2) - (dstRect.left + dstRect.width / 2);
+        const dy = (srcRect.top + srcRect.height / 2) - (dstRect.top + dstRect.height / 2);
+        const radius = Math.min(48, Math.round(10 / Math.max(0.15, s)));
+        return {
+          dx,
+          dy,
+          s,
+          clipFrom: `inset(${cropY.toFixed(1)}px ${cropX.toFixed(1)}px round ${radius}px)`,
+          clipTo: 'inset(0px 0px round 10px)'
+        };
+      };
+
+      const finishClose = () => {
+        if (activeTimer) {
+          clearTimeout(activeTimer);
+          activeTimer = null;
+        }
+        animating = false;
+        restoreTile();
+        clearImgStyles(false);
+        dialog.removeAttribute('data-closing');
+        closing = false;
+        if (dialog.open) dialog.close();
+      };
+
+      const api = {
+        open(sourceEl, applyShow) {
+          if (closing) finishClose();
+          if (activeTimer) {
+            clearTimeout(activeTimer);
+            activeTimer = null;
+          }
+          restoreTile();
+
+          const srcImg = sourceEl ? (sourceEl.querySelector('img') || sourceEl) : null;
+          const srcRect = srcImg ? srcImg.getBoundingClientRect() : null;
+          const thumbSrc = srcImg ? (srcImg.currentSrc || srcImg.src || '') : '';
+          const natW = srcImg?.naturalWidth || 0;
+          const natH = srcImg?.naturalHeight || 0;
+
+          applyShow();
+          const fullUrl = img.getAttribute('src') || '';
+          fullTarget = fullUrl;
+
+          if (thumbSrc && fullUrl && thumbSrc !== fullUrl) {
+            img.src = thumbSrc;
+            const hi = new Image();
+            hi.src = fullUrl;
+            const swapFull = () => {
+              if (!dialog.open || fullTarget !== fullUrl) return;
+              img.src = fullUrl;
+              if (!animating) {
+                img.style.width = '';
+                img.style.height = '';
+              }
+            };
+            if (typeof hi.decode === 'function') hi.decode().then(swapFull).catch(() => {});
+            else hi.onload = swapFull;
+          }
+
+          dialog.removeAttribute('data-closing');
+          clearImgStyles(false);
+          if (!dialog.open) dialog.showModal();
+
+          if (prefersReduced() || !srcRect || srcRect.width < 4 || srcRect.height < 4) return;
+
+          const dst = computeContainBox(stage, natW, natH, srcRect.width, srcRect.height);
+          const p = flipParams(srcRect, dst);
+
+          hiddenTile = sourceEl;
+          sourceEl.style.visibility = 'hidden';
+          animating = true;
+
+          img.style.transition = 'none';
+          img.style.width = `${dst.width.toFixed(1)}px`;
+          img.style.height = `${dst.height.toFixed(1)}px`;
+          img.style.transformOrigin = 'center center';
+          img.style.transform = `translate(${p.dx.toFixed(1)}px, ${p.dy.toFixed(1)}px) scale(${p.s.toFixed(4)})`;
+          img.style.clipPath = p.clipFrom;
+          img.style.willChange = 'transform, clip-path';
+
+          void img.offsetWidth;
+
+          requestAnimationFrame(() => {
+            img.style.transition = 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1), clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1)';
+            img.style.transform = 'none';
+            img.style.clipPath = p.clipTo;
+          });
+
+          activeTimer = setTimeout(() => {
+            activeTimer = null;
+            animating = false;
+            restoreTile();
+            const keepSize = Boolean(fullTarget && img.currentSrc !== fullTarget && img.getAttribute('src') !== fullTarget);
+            clearImgStyles(keepSize);
+          }, 395);
+        },
+
+        onNavigate() {
+          fullTarget = '';
+          if (activeTimer) {
+            clearTimeout(activeTimer);
+            activeTimer = null;
+          }
+          animating = false;
+          restoreTile();
+          clearImgStyles(false);
+        },
+
+        close() {
+          if (!dialog.open || closing) return;
+          closing = true;
+          fullTarget = '';
+          if (activeTimer) {
+            clearTimeout(activeTimer);
+            activeTimer = null;
+          }
+          animating = false;
+          restoreTile();
+
+          dialog.setAttribute('data-closing', '');
+
+          const targetEl = typeof getSourceEl === 'function' ? getSourceEl() : null;
+          const targetImg = targetEl ? (targetEl.querySelector('img') || targetEl) : null;
+          const srcRect = targetImg ? targetImg.getBoundingClientRect() : null;
+          const isVisible = Boolean(
+            srcRect &&
+            srcRect.width > 4 &&
+            srcRect.height > 4 &&
+            srcRect.bottom > 0 &&
+            srcRect.top < window.innerHeight &&
+            srcRect.right > 0 &&
+            srcRect.left < window.innerWidth
+          );
+
+          if (isVisible && !prefersReduced()) {
+            const dstRect = img.getBoundingClientRect();
+            const p = flipParams(srcRect, dstRect);
+
+            hiddenTile = targetEl;
+            targetEl.style.visibility = 'hidden';
+
+            img.style.transition = 'none';
+            img.style.transformOrigin = 'center center';
+            img.style.transform = 'none';
+            img.style.clipPath = p.clipTo;
+            img.style.willChange = 'transform, clip-path';
+
+            void img.offsetWidth;
+
+            requestAnimationFrame(() => {
+              img.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), clip-path 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+              img.style.transform = `translate(${p.dx.toFixed(1)}px, ${p.dy.toFixed(1)}px) scale(${p.s.toFixed(4)})`;
+              img.style.clipPath = p.clipFrom;
+            });
+
+            activeTimer = setTimeout(finishClose, 295);
+          } else {
+            const reduced = prefersReduced();
+            const ms = reduced ? 90 : 200;
+            img.style.transition = reduced
+              ? 'opacity 90ms ease'
+              : 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+            img.style.opacity = '0';
+            if (!reduced) img.style.transform = 'scale(0.95)';
+            activeTimer = setTimeout(finishClose, ms + 15);
+          }
+        }
+      };
+
+      dialog.addEventListener('cancel', (e) => {
+        e.preventDefault();
+        api.close();
+      });
+
+      dialog.addEventListener('close', () => {
+        if (activeTimer) {
+          clearTimeout(activeTimer);
+          activeTimer = null;
+        }
+        animating = false;
+        closing = false;
+        fullTarget = '';
+        restoreTile();
+        clearImgStyles(false);
+        dialog.removeAttribute('data-closing');
+      });
+
+      return api;
+    };
+  </script>
+  {{- end }}
   {{ block "scripts" . }}{{ end }}
   {{- if and .IsSection (in (slice "photography" "recipes" "travel-photos") .Section) }}
   <script>

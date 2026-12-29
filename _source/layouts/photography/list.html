@@ -106,9 +106,17 @@
   let curIdx = 0;
 
   const visibleItems = () => items.filter(el => el.style.display !== 'none');
-  const showAt = (idx) => {
+  const photoLb = window.__createLightboxAnimator({
+    dialog,
+    stage: document.getElementById('lbStage'),
+    img: lbImg,
+    getSourceEl: () => visibleItems()[curIdx] || null
+  });
+
+  const showAt = (idx, fromOpen = false) => {
     const list = visibleItems();
     if (!list.length) return;
+    if (!fromOpen) photoLb.onNavigate();
     curIdx = (idx + list.length) % list.length;
     const el = list[curIdx];
     lbImg.src = el.dataset.full;
@@ -122,12 +130,14 @@
     lbNext.hidden = hideNav;
   };
 
-  items.forEach(el => el.addEventListener('click', () => { showAt(visibleItems().indexOf(el)); dialog.showModal(); }));
+  items.forEach(el => el.addEventListener('click', () => {
+    photoLb.open(el, () => showAt(visibleItems().indexOf(el), true));
+  }));
   lbPrev.addEventListener('click', () => showAt(curIdx - 1));
   lbNext.addEventListener('click', () => showAt(curIdx + 1));
-  document.getElementById('lbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('lbClose').addEventListener('click', () => photoLb.close());
   document.getElementById('lbStage').addEventListener('click', (e) => {
-    if (e.target.id === 'lbStage') dialog.close();
+    if (e.target.id === 'lbStage') photoLb.close();
   });
   document.addEventListener('keydown', (e) => {
     if (!dialog.open) return;
@@ -140,7 +150,7 @@
       const rect = dialog.getBoundingClientRect();
       const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
         rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+      if (!inside) photoLb.close();
     });
   }
 

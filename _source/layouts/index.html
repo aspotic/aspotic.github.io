@@ -541,8 +541,19 @@
   let currentList = [];
   let curIdx = 0;
 
-  const showAt = (idx) => {
+  const homeLb = window.__createLightboxAnimator({
+    dialog,
+    stage: document.getElementById('hlbStage'),
+    img: hlbImg,
+    getSourceEl: () => {
+      const cur = currentList[curIdx];
+      return cur ? allBtns.find(b => b.dataset.full === cur.full) || null : null;
+    }
+  });
+
+  const showAt = (idx, fromOpen = false) => {
     if (!currentList.length) return;
+    if (!fromOpen) homeLb.onNavigate();
     curIdx = (idx + currentList.length) % currentList.length;
     const it = currentList[curIdx];
     hlbImg.src = it.full;
@@ -571,16 +582,15 @@
       const col = btn.dataset.col;
       const colBtns = allBtns.filter(b => b.dataset.col === col);
       currentList = colBtns.map(toItem);
-      showAt(colBtns.indexOf(btn));
-      dialog.showModal();
+      homeLb.open(btn, () => showAt(colBtns.indexOf(btn), true));
     });
   });
 
   hlbPrev.addEventListener('click', () => showAt(curIdx - 1));
   hlbNext.addEventListener('click', () => showAt(curIdx + 1));
-  document.getElementById('hlbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('hlbClose').addEventListener('click', () => homeLb.close());
   document.getElementById('hlbStage').addEventListener('click', (e) => {
-    if (e.target.id === 'hlbStage') dialog.close();
+    if (e.target.id === 'hlbStage') homeLb.close();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -595,7 +605,7 @@
       const rect = dialog.getBoundingClientRect();
       const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
         rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+      if (!inside) homeLb.close();
     });
   }
 
@@ -785,6 +795,78 @@
     }, { passive: true });
   });
 
+  // Compute uniform vertical-cover & horizontal-header transforms for single-element h2 morph
+  const desktopHoverMQ = window.matchMedia && window.matchMedia('(hover: hover) and (min-width: 960px)');
+  const morphProps = ['--wm-x', '--wm-y', '--wm-s', '--hd-x', '--hd-y', '--hd-s'];
+  const syncColumnTitles = () => {
+    if (!homeGrid || !homeCols.length) return;
+    if (!desktopHoverMQ || !desktopHoverMQ.matches) {
+      homeGrid.classList.remove('is-morph-ready');
+      homeCols.forEach((c) => morphProps.forEach((p) => c.style.removeProperty(p)));
+      return;
+    }
+
+    const items = homeCols.map((col) => {
+      const h2 = col.querySelector('.col-head h2');
+      if (!h2) return null;
+      return {
+        col,
+        h2,
+        colW: col.clientWidth,
+        colH: col.offsetHeight,
+        W: h2.offsetWidth,
+        H: h2.offsetHeight,
+        baseFont: parseFloat(getComputedStyle(h2).fontSize) || 67.2
+      };
+    }).filter(Boolean);
+
+    if (!items.length) return;
+
+    const maxW = Math.max(...items.map((x) => x.W));
+    const maxH = Math.max(...items.map((x) => x.H));
+    const minColW = Math.min(...items.map((x) => x.colW));
+    const minColH = Math.min(...items.map((x) => x.colH));
+    const availH = Math.max(200, Math.min(window.innerHeight - 80, minColH - 48));
+    const wmS = Math.min(1.5, (availH * 0.84) / Math.max(1, maxW), (minColW * 0.42) / Math.max(1, maxH));
+    const visCenterY = Math.min(window.innerHeight - 24, minColH) / 2;
+    const targetPx = window.innerWidth <= 1240 ? 15.04 : 16.8;
+    const padX = 3.2;
+
+    items.forEach(({ col, colW, W, H, baseFont }) => {
+      const hdS = targetPx / baseFont;
+      const hdX = (padX + (W * hdS) / 2) - (W / 2);
+      const hdY = 13 - (H / 2);
+      const wmX = (colW / 2) - (W / 2);
+      const wmY = visCenterY - (H / 2);
+      col.style.setProperty('--hd-x', `${hdX.toFixed(2)}px`);
+      col.style.setProperty('--hd-y', `${hdY.toFixed(2)}px`);
+      col.style.setProperty('--hd-s', hdS.toFixed(4));
+      col.style.setProperty('--wm-x', `${wmX.toFixed(2)}px`);
+      col.style.setProperty('--wm-y', `${wmY.toFixed(2)}px`);
+      col.style.setProperty('--wm-s', wmS.toFixed(4));
+    });
+  };
+
+  syncColumnTitles();
+  if (homeGrid && desktopHoverMQ && desktopHoverMQ.matches) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        homeGrid.classList.add('is-morph-ready');
+      });
+    });
+  }
+  window.addEventListener('resize', syncColumnTitles);
+  if (desktopHoverMQ && desktopHoverMQ.addEventListener) {
+    desktopHoverMQ.addEventListener('change', () => {
+      syncColumnTitles();
+      if (homeGrid && desktopHoverMQ.matches) {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => homeGrid.classList.add('is-morph-ready'));
+        });
+      }
+    });
+  }
+
   const resetExpand = () => {
     if (expandTimer) {
       clearTimeout(expandTimer);
@@ -795,6 +877,7 @@
     homeCols.forEach((c) => {
       c.classList.remove('is-exiting-left', 'is-exiting-right', 'is-warp-source');
     });
+    syncColumnTitles();
   };
 
   window.addEventListener('pageshow', resetExpand);

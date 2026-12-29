@@ -290,10 +290,10 @@
       meta.append(titleRow, sub);
       card.append(pic, meta);
       if (isSingle) {
+        card.dataset.full = cover.full;
         card.addEventListener('click', () => {
           currentLightboxList = levelPhotos;
-          showAt(rawLevelItems.indexOf(cover));
-          dialog.showModal();
+          travelLb.open(card, () => showAt(rawLevelItems.indexOf(cover), true));
         });
       } else {
         card.addEventListener('click', () => renderTree([...curPath, name], true));
@@ -340,11 +340,11 @@
         const cap = document.createElement('span');
         cap.className = 'photo-caption';
         cap.innerHTML = `${it.title}<br><span class="cap-sub">${it.dateShort}</span>`;
+        tile.dataset.full = it.full;
         tile.append(pic, cap);
         tile.addEventListener('click', () => {
           currentLightboxList = levelPhotos;
-          showAt(rawLevelItems.indexOf(it));
-          dialog.showModal();
+          travelLb.open(tile, () => showAt(rawLevelItems.indexOf(it), true));
         });
         terminalGridEl.appendChild(tile);
       });
@@ -391,8 +391,21 @@
   const tlbNext = document.getElementById('tlbNext');
   let curIdx = 0;
 
-  const showAt = (idx) => {
+  const travelLb = window.__createLightboxAnimator({
+    dialog,
+    stage: document.getElementById('tlbStage'),
+    img: tlbImg,
+    getSourceEl: () => {
+      const cur = currentLightboxList[curIdx];
+      if (!cur) return null;
+      const scope = viewPlaces && !viewPlaces.hidden ? viewPlaces : viewTimeline;
+      return Array.from(scope.querySelectorAll('.travel-photo, .place-node')).find(el => el.dataset.full === cur.full) || null;
+    }
+  });
+
+  const showAt = (idx, fromOpen = false) => {
     if (!currentLightboxList.length) return;
+    if (!fromOpen) travelLb.onNavigate();
     curIdx = (idx + currentLightboxList.length) % currentLightboxList.length;
     const it = currentLightboxList[curIdx];
     tlbImg.src = it.full;
@@ -414,16 +427,15 @@
       currentLightboxList = timelineBtns.map(b => ({
         full: b.dataset.full, title: b.dataset.title, date: b.dataset.date, place: b.dataset.place, exif: b.dataset.exif
       }));
-      showAt(idx);
-      dialog.showModal();
+      travelLb.open(el, () => showAt(idx, true));
     });
   });
 
   tlbPrev.addEventListener('click', () => showAt(curIdx - 1));
   tlbNext.addEventListener('click', () => showAt(curIdx + 1));
-  document.getElementById('tlbClose').addEventListener('click', () => dialog.close());
+  document.getElementById('tlbClose').addEventListener('click', () => travelLb.close());
   document.getElementById('tlbStage').addEventListener('click', (e) => {
-    if (e.target.id === 'tlbStage') dialog.close();
+    if (e.target.id === 'tlbStage') travelLb.close();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -438,7 +450,7 @@
       const rect = dialog.getBoundingClientRect();
       const inside = rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
         rect.left <= event.clientX && event.clientX <= rect.left + rect.width;
-      if (!inside) dialog.close();
+      if (!inside) travelLb.close();
     });
   }
 </script>
