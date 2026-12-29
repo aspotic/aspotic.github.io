@@ -23,17 +23,18 @@
 {{- end -}}
 
 <div class="wrap">
-  <div class="travel-header">
-    <div class="page-head" style="margin-bottom:0;">
-      <h1>{{ .Title }}</h1>
-      <p class="page-sub">{{ len $sortedItems }} photographs · {{ len $sortedYears }} years · {{ len $countriesSet }} countries</p>
+  <header class="section-bar">
+    <div class="section-bar-inner">
+      <h1 class="section-bar-title" data-vt-heading>{{ .Title }}</h1>
+      <div class="section-bar-controls" role="tablist" aria-label="Travel view">
+        <button class="bar-tab active" type="button" role="tab" aria-selected="true" data-view="timeline">Timeline</button>
+        <button class="bar-tab" type="button" role="tab" aria-selected="false" data-view="places">By Place</button>
+      </div>
     </div>
-    <div class="seg-toggle" role="tablist" aria-label="Travel view">
-      <button class="seg-btn active" type="button" role="tab" aria-selected="true" data-view="timeline">Timeline</button>
-      <button class="seg-btn" type="button" role="tab" aria-selected="false" data-view="places">By Place</button>
-    </div>
-  </div>
+    <span class="section-bar-rule" aria-hidden="true"></span>
+  </header>
 
+  <div id="vtStage" data-vt-stage>
   <!-- TIMELINE VIEW -->
   <section id="viewTimeline" class="travel-timeline">
     {{- range $yi, $yr := $sortedYears -}}
@@ -89,6 +90,7 @@
       <div class="travel-grid" id="placeTerminalGrid"></div>
     </section>
   </section>
+  </div>
 </div>
 
 <dialog class="lightbox" id="travelLightbox" closedby="any" aria-label="Travel photo viewer">
@@ -113,7 +115,7 @@
 {{ define "scripts" }}
 <script>
   const travelData = Array.isArray(window.__TRAVEL_DATA__) ? window.__TRAVEL_DATA__ : [];
-  const viewBtns = Array.from(document.querySelectorAll('.seg-btn'));
+  const viewBtns = Array.from(document.querySelectorAll('.section-bar-controls [data-view]'));
   const viewTimeline = document.getElementById('viewTimeline');
   const viewPlaces = document.getElementById('viewPlaces');
   const breadcrumbsEl = document.getElementById('placeBreadcrumbs');

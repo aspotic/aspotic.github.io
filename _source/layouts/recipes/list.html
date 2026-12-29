@@ -1,18 +1,21 @@
 {{ define "main" }}
 <div class="wrap">
-  <div class="page-head">
-    <h1>{{ .Title }}</h1>
-    <p class="page-sub">{{ len .RegularPagesRecursive }} recipes with step-by-step photos</p>
-  </div>
-  <div class="filter-dock" id="recipeFilters">
-    <button class="pill active" type="button" data-filter="all">All</button>
-    <button class="pill" type="button" data-filter="Dinner">Dinner</button>
-    <button class="pill" type="button" data-filter="Side">Side</button>
-    <button class="pill" type="button" data-filter="Bread">Bread</button>
-    <button class="pill" type="button" data-filter="Desert">Dessert</button>
-    <button class="pill" type="button" data-filter="Air Fryer">Air Fryer</button>
-  </div>
-  <div class="recipe-grid" id="recipeGrid">
+  <header class="section-bar">
+    <div class="section-bar-inner">
+      <h1 class="section-bar-title" data-vt-heading>{{ .Title }}</h1>
+      <div class="section-bar-controls" id="recipeFilters" role="group" aria-label="Filter recipes">
+        <button class="bar-tab active" type="button" data-filter="all">All</button>
+        <button class="bar-tab" type="button" data-filter="Dinner">Dinner</button>
+        <button class="bar-tab" type="button" data-filter="Side">Side</button>
+        <button class="bar-tab" type="button" data-filter="Bread">Bread</button>
+        <button class="bar-tab" type="button" data-filter="Desert">Dessert</button>
+        <button class="bar-tab" type="button" data-filter="Air Fryer">Air Fryer</button>
+      </div>
+    </div>
+    <span class="section-bar-rule" aria-hidden="true"></span>
+  </header>
+  <div id="vtStage" data-vt-stage>
+    <div class="recipe-grid" id="recipeGrid">
     {{ range $i, $p := .RegularPagesRecursive }}
     {{- $tags := delimit ($p.Params.tags | default slice) "|" -}}
     <a class="recipe-card" href="{{ $p.RelPermalink }}" data-tags="{{ $tags }}">
@@ -38,12 +41,13 @@
       </div>
     </a>
     {{ end }}
+    </div>
   </div>
 </div>
 {{ end }}
 {{ define "scripts" }}
 <script>
-  const filterBtns = Array.from(document.querySelectorAll('#recipeFilters .pill'));
+  const filterBtns = Array.from(document.querySelectorAll('#recipeFilters .bar-tab'));
   const cards = Array.from(document.querySelectorAll('#recipeGrid .recipe-card'));
 
   const applyFilter = (f) => {
@@ -57,7 +61,8 @@
   const applyHashFilter = () => {
     const raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().toLowerCase();
     if (!raw) return;
-    const matchBtn = filterBtns.find(b => b.dataset.filter.toLowerCase() === raw);
+    const normalized = raw === 'dessert' ? 'desert' : raw;
+    const matchBtn = filterBtns.find(b => b.dataset.filter.toLowerCase() === normalized);
     if (!matchBtn) return;
     filterBtns.forEach(b => b.classList.remove('active'));
     matchBtn.classList.add('active');

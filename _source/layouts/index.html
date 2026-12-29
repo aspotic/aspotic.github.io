@@ -328,20 +328,9 @@
   {{- $homePools.Set (printf "travel:%s" $grp.country) $tList -}}
 {{- end -}}
 
-<aside class="home-rail" aria-label="Site identity">
-  <a class="home-rail-avatar-link" href="/about/" aria-label="About Adam Knox" title="About Adam Knox">
-    <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
-  </a>
-  <h1 class="home-rail-name">Adam Knox</h1>
-  <div class="home-rail-actions">
-    <a href="/about/">About</a>
-    <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
-  </div>
-</aside>
-
 <div class="wrap">
-  <div class="home-columns">
-    <section class="home-col">
+  <div class="home-columns" id="vtHome">
+    <section class="home-col" data-vt-section="photography">
       <div class="col-head-wrap">
         <div class="col-head">
           <h2><a href="/photography/">Photography</a></h2>
@@ -385,7 +374,7 @@
       </div>
     </section>
 
-    <section class="home-col">
+    <section class="home-col" data-vt-section="recipes">
       <div class="col-head-wrap">
         <div class="col-head">
           <h2><a href="/recipes/">Recipes</a></h2>
@@ -421,7 +410,7 @@
       </div>
     </section>
 
-    <section class="home-col">
+    <section class="home-col" data-vt-section="travel-photos">
       <div class="col-head-wrap">
         <div class="col-head">
           <h2><a href="/travel-photos/">Travel</a></h2>
@@ -612,6 +601,7 @@
 
   // Periodically crossfade eligible homepage tiles through their own group's items
   const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let expanding = false;
   const pools = (window.__HOME_POOLS__ && typeof window.__HOME_POOLS__ === 'object') ? window.__HOME_POOLS__ : {};
   if (!prefersReducedMotion) {
     const groupCounts = new Map();
@@ -679,7 +669,7 @@
       };
 
       const stepFade = () => {
-        if (dialog.open || document.hidden) return;
+        if (expanding || dialog.open || document.hidden) return;
         if (!queue.length) queue = buildQueue(lastEl);
 
         let target = null;
@@ -777,6 +767,98 @@
 
       setInterval(stepFade, 800);
     }
+  }
+
+  // Pre-warm destination pages on hover & snapshot real tile rects for seamless FLIP warp
+  const homeGrid = document.getElementById('vtHome');
+  const homeCols = homeGrid ? Array.from(homeGrid.querySelectorAll('.home-col')) : [];
+  const siteFooter = document.querySelector('.site-footer');
+  const prefetched = new Set();
+  let expandTimer = null;
+
+  homeCols.forEach((col) => {
+    col.addEventListener('pointerenter', () => {
+      const sec = col.dataset.vtSection;
+      if (!sec || prefetched.has(sec)) return;
+      prefetched.add(sec);
+      fetch(`/${sec}/`, { credentials: 'same-origin' }).catch(() => {});
+    }, { passive: true });
+  });
+
+  const resetExpand = () => {
+    if (expandTimer) {
+      clearTimeout(expandTimer);
+      expandTimer = null;
+    }
+    expanding = false;
+    if (siteFooter) siteFooter.classList.remove('is-exiting');
+    homeCols.forEach((c) => {
+      c.classList.remove('is-exiting-left', 'is-exiting-right', 'is-warp-source');
+    });
+  };
+
+  window.addEventListener('pageshow', resetExpand);
+
+  if (homeGrid) {
+    homeGrid.addEventListener('click', (e) => {
+      const link = e.target.closest('.col-head a, .col-group-break');
+      if (!link) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (prefersReducedMotion || window.innerWidth < 960 || expanding) return;
+      const col = link.closest('.home-col');
+      const head = col ? col.querySelector('.col-head') : null;
+      const h2 = head ? head.querySelector('h2') : null;
+      if (!col || !head || !h2) return;
+
+      const href = link.getAttribute('href');
+      const section = col.dataset.vtSection;
+      if (!href || !section) return;
+
+      e.preventDefault();
+      expanding = true;
+      fetch(href, { credentials: 'same-origin' }).catch(() => {});
+
+      const colR = col.getBoundingClientRect();
+      const headR = head.getBoundingClientRect();
+      const titleR = h2.getBoundingClientRect();
+      const clickedIdx = homeCols.indexOf(col);
+
+      const tiles = [];
+      col.querySelectorAll('.photo-tile').forEach((t) => {
+        const r = t.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight + 120) {
+          tiles.push({
+            key: t.dataset.href || t.dataset.full || '',
+            left: r.left,
+            top: r.top,
+            width: r.width,
+            height: r.height
+          });
+        }
+      });
+
+      try {
+        sessionStorage.setItem('ak-col-warp', JSON.stringify({
+          ts: Date.now(),
+          section,
+          colRect: { left: colR.left, top: colR.top, width: colR.width, height: colR.height },
+          headRect: { left: headR.left, top: headR.top, width: headR.width, bottom: headR.bottom },
+          titleRect: { left: titleR.left, top: titleR.top, width: titleR.width, height: titleR.height },
+          tiles
+        }));
+      } catch {}
+
+      homeCols.forEach((c, idx) => {
+        if (idx < clickedIdx) c.classList.add('is-exiting-left');
+        else if (idx > clickedIdx) c.classList.add('is-exiting-right');
+      });
+      col.classList.add('is-warp-source');
+      if (siteFooter) siteFooter.classList.add('is-exiting');
+
+      expandTimer = setTimeout(() => {
+        window.location.href = href;
+      }, 175);
+    });
   }
 </script>
 {{ end }}

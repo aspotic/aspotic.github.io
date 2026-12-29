@@ -10,25 +10,26 @@
   {{- end -}}
 {{- end -}}
 <div class="wrap">
-  <div class="travel-header">
-    <div class="page-head" style="margin-bottom:0;">
-      <h1>{{ .Title }}</h1>
-      <p class="page-sub" id="photoCount">{{ $nonTravelCount }} photographs</p>
+  <header class="section-bar">
+    <div class="section-bar-inner">
+      <h1 class="section-bar-title" data-vt-heading>{{ .Title }}</h1>
+      <div class="section-bar-controls" id="photoFilters" role="group" aria-label="Filter photographs">
+        <button class="bar-tab active" type="button" data-filter="all">All</button>
+        <button class="bar-tab" type="button" data-filter="Night">Night</button>
+        <button class="bar-tab" type="button" data-filter="Sky">Sky</button>
+        <button class="bar-tab" type="button" data-filter="Nature">Nature</button>
+        <button class="bar-tab" type="button" data-filter="Water">Water</button>
+        <button class="bar-tab" type="button" data-filter="City">City</button>
+        <button class="bar-tab" type="button" data-filter="Aurora">Aurora</button>
+        <span class="bar-sep" aria-hidden="true"></span>
+        <button class="bar-tab bar-toggle" type="button" id="toggleTravel" aria-pressed="false">+ Travel<span class="bar-toggle-count"> ({{ $travelCount }})</span></button>
+      </div>
     </div>
-    <button class="tool-btn" type="button" id="toggleTravel" aria-pressed="false">Include travel (+{{ $travelCount }})</button>
-  </div>
+    <span class="section-bar-rule" aria-hidden="true"></span>
+  </header>
 
-  <div class="filter-dock" id="photoFilters">
-    <button class="pill active" type="button" data-filter="all">All</button>
-    <button class="pill" type="button" data-filter="Night">Night</button>
-    <button class="pill" type="button" data-filter="Sky">Sky</button>
-    <button class="pill" type="button" data-filter="Nature">Nature</button>
-    <button class="pill" type="button" data-filter="Water">Water</button>
-    <button class="pill" type="button" data-filter="City">City</button>
-    <button class="pill" type="button" data-filter="Aurora">Aurora</button>
-  </div>
-
-  <div class="masonry" id="photoGrid">
+  <div id="vtStage" data-vt-stage>
+    <div class="masonry" id="photoGrid">
     {{- $ntIdx := 0 -}}
     {{ range $p := $photos }}
     {{- $tags := delimit ($p.Params.tags | default slice) "|" -}}
@@ -65,6 +66,7 @@
       <span class="photo-caption">{{ $p.Title }}</span>
     </button>
     {{ end }}
+    </div>
   </div>
 </div>
 
@@ -97,7 +99,7 @@
   const lbNext = document.getElementById('lbNext');
   const countEl = document.getElementById('photoCount');
   const toggleTravelBtn = document.getElementById('toggleTravel');
-  const filterBtns = Array.from(document.querySelectorAll('#photoFilters .pill'));
+  const filterBtns = Array.from(document.querySelectorAll('#photoFilters .bar-tab[data-filter]'));
 
   let includeTravel = false;
   let activeFilter = 'all';

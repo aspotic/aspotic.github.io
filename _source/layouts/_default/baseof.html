@@ -55,28 +55,59 @@
     })();
   </script>
   <link rel="stylesheet" href="/css/site.css">
+  {{- if and .IsSection (in (slice "photography" "recipes" "travel-photos") .Section) }}
+  <link rel="expect" href="#vtStage" blocking="render">
+  <script blocking="render">
+    (function () {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (window.innerWidth < 960) return;
+      try {
+        const raw = sessionStorage.getItem('ak-col-warp');
+        if (!raw) return;
+        sessionStorage.removeItem('ak-col-warp');
+        const data = JSON.parse(raw);
+        if (!data || data.section !== '{{ .Section }}' || typeof data.ts !== 'number' || (Date.now() - data.ts) > 2500) return;
+        window.__COL_WARP__ = data;
+        window.addEventListener('pagereveal', (e) => {
+          if (e.viewTransition) {
+            e.viewTransition.skipTransition();
+            if (e.viewTransition.ready) e.viewTransition.ready.catch(() => {});
+            if (e.viewTransition.finished) e.viewTransition.finished.catch(() => {});
+          }
+        }, { once: true });
+      } catch {}
+    })();
+  </script>
+  {{- end }}
 </head>
 <body{{ if .IsHome }} class="is-home"{{ end }}>
-  {{- if not .IsHome }}
-  <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="/">
-        <img src="{{ site.Params.avatar }}" alt="Adam Knox">
-        <span>Adam Knox</span>
-      </a>
-      <nav class="nav" aria-label="Main">
-        <a href="/photography/"{{ if eq .Section "photography" }} class="active"{{ end }}>Photography</a>
-        <a href="/travel-photos/"{{ if eq .Section "travel-photos" }} class="active"{{ end }}>Travel</a>
-        <a href="/recipes/"{{ if eq .Section "recipes" }} class="active"{{ end }}>Recipes</a>
-        {{- if site.Params.enableSoftware }}
-        <a href="/software/"{{ if eq .Section "software" }} class="active"{{ end }}>Software</a>
-        {{- end }}
-        <a href="/about/"{{ if eq .RelPermalink "/about/" }} class="active"{{ end }}>About</a>
-        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
-      </nav>
+  <aside class="home-rail" aria-label="Site navigation">
+    {{- if .IsHome }}
+    <a class="home-rail-avatar-link" href="/about/" aria-label="About Adam Knox" title="About Adam Knox">
+      <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
+    </a>
+    <h1 class="home-rail-name">Adam Knox</h1>
+    <div class="home-rail-actions">
+      <a href="/about/">About</a>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
     </div>
-  </header>
-  {{- end }}
+    {{- else }}
+    <a class="home-rail-avatar-link" href="/" aria-label="Home — Adam Knox" title="Home">
+      <img class="home-rail-avatar" src="{{ site.Params.avatar }}" alt="Adam Knox">
+    </a>
+    <a class="home-rail-name" href="/">Adam Knox</a>
+    <nav class="home-rail-actions home-rail-nav" aria-label="Main">
+      <a href="/photography/" aria-label="Photography"{{ if eq .Section "photography" }} class="active"{{ end }}>Photos</a>
+      <a href="/recipes/"{{ if eq .Section "recipes" }} class="active"{{ end }}>Recipes</a>
+      <a href="/travel-photos/"{{ if eq .Section "travel-photos" }} class="active"{{ end }}>Travel</a>
+      {{- if site.Params.enableSoftware }}
+      <a href="/software/"{{ if eq .Section "software" }} class="active"{{ end }}>Software</a>
+      {{- end }}
+      <a href="/about/"{{ if eq .RelPermalink "/about/" }} class="active"{{ end }}>About</a>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme" title="Toggle theme">◐</button>
+    </nav>
+    {{- end }}
+  </aside>
   <main>{{ block "main" . }}{{ end }}</main>
   <footer class="site-footer">
     <div class="wrap">
@@ -95,5 +126,223 @@
     }
   </script>
   {{ block "scripts" . }}{{ end }}
+  {{- if and .IsSection (in (slice "photography" "recipes" "travel-photos") .Section) }}
+  <script>
+    (function () {
+      const warp = window.__COL_WARP__;
+      if (!warp) return;
+      delete window.__COL_WARP__;
+
+      const bar = document.querySelector('.section-bar');
+      const h1 = bar ? bar.querySelector('.section-bar-title') : null;
+      const rule = bar ? bar.querySelector('.section-bar-rule') : null;
+      const ctrls = bar ? bar.querySelector('.section-bar-controls') : null;
+      const stage = document.getElementById('vtStage');
+      if (!bar || !h1 || !stage) return;
+
+      const barRect = bar.getBoundingClientRect();
+      const h1Rect = h1.getBoundingClientRect();
+      const touched = [];
+      const remember = (el) => { if (el) touched.push(el); };
+
+      // Invert section title from homepage heading rect
+      if (warp.titleRect) {
+        const tDx = warp.titleRect.left - h1Rect.left;
+        const tDy = warp.titleRect.top - h1Rect.top;
+        const tScale = Math.max(0.55, Math.min(1, warp.titleRect.height / Math.max(1, h1Rect.height)));
+        h1.style.transition = 'none';
+        h1.style.transformOrigin = 'left top';
+        h1.style.transform = `translate(${tDx}px, ${tDy}px) scale(${tScale})`;
+        h1.style.willChange = 'transform';
+        remember(h1);
+      }
+
+      // Invert hairline rule from homepage column heading underline
+      if (rule && warp.headRect) {
+        const rDx = warp.headRect.left - barRect.left;
+        const rDy = warp.headRect.bottom - barRect.bottom;
+        const rSx = Math.max(0.1, warp.headRect.width / Math.max(1, barRect.width));
+        rule.style.transition = 'none';
+        rule.style.transformOrigin = 'left center';
+        rule.style.transform = `translate(${rDx}px, ${rDy}px) scaleX(${rSx})`;
+        rule.style.backgroundColor = 'var(--accent)';
+        rule.style.willChange = 'transform';
+        remember(rule);
+      }
+
+      // Fade controls in after title starts landing
+      if (ctrls) {
+        ctrls.style.transition = 'none';
+        ctrls.style.opacity = '0';
+        ctrls.style.transform = 'translateX(14px)';
+        ctrls.style.willChange = 'transform, opacity';
+        remember(ctrls);
+      }
+
+      // Collect visible destination entries & optional section chrome
+      let rawEntries = [];
+      let chromeEls = [];
+      const viewPlaces = document.getElementById('viewPlaces');
+      const viewTimeline = document.getElementById('viewTimeline');
+      if (document.getElementById('recipeGrid')) {
+        rawEntries = Array.from(document.querySelectorAll('#recipeGrid .recipe-card'));
+      } else if (document.getElementById('photoGrid')) {
+        rawEntries = Array.from(document.querySelectorAll('#photoGrid .masonry-item'));
+      } else if (viewPlaces && !viewPlaces.hidden) {
+        rawEntries = Array.from(viewPlaces.querySelectorAll('.place-node, .travel-photo'));
+        const bc = document.getElementById('placeBreadcrumbs');
+        if (bc) chromeEls.push(bc);
+      } else if (viewTimeline) {
+        rawEntries = Array.from(viewTimeline.querySelectorAll('.travel-photo'));
+        chromeEls = Array.from(viewTimeline.querySelectorAll('.tl-head, .tl-rail'));
+      }
+
+      const entries = [];
+      for (const el of rawEntries) {
+        if (el.style.display === 'none') continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0 && rect.bottom > -80 && rect.top < window.innerHeight + 220) {
+          entries.push({ el, rect });
+          if (entries.length >= 24) break;
+        }
+      }
+
+      // Match entries to source homepage tile rects
+      const srcTiles = Array.isArray(warp.tiles) ? warp.tiles : [];
+      const usedSlots = new Set();
+      const assignments = new Array(entries.length).fill(null);
+
+      // Pass 1: exact item key match (recipe href or photo full URL)
+      entries.forEach((item, idx) => {
+        const key = item.el.classList.contains('recipe-card')
+          ? item.el.getAttribute('href')
+          : (item.el.dataset.full || '');
+        if (!key) return;
+        const slotIdx = srcTiles.findIndex((t, sIdx) => !usedSlots.has(sIdx) && t.key && t.key === key);
+        if (slotIdx !== -1) {
+          usedSlots.add(slotIdx);
+          assignments[idx] = { src: srcTiles[slotIdx], matched: true };
+        }
+      });
+
+      // Pass 2: pair remaining visible entries sequentially with unused source slots, then synthetic continuation slots
+      const unusedSlots = srcTiles.filter((_, sIdx) => !usedSlots.has(sIdx));
+      let unusedCursor = 0;
+      let synthCursor = 0;
+      const baseW = srcTiles.length ? srcTiles[0].width : Math.max(120, ((warp.colRect?.width || 380) - 10) / 2);
+      const baseH = srcTiles.length ? srcTiles[0].height : baseW * 0.75;
+      const colLeft = warp.colRect ? warp.colRect.left : 120;
+      const gapX = srcTiles.length >= 2 && Math.abs(srcTiles[1].top - srcTiles[0].top) < 8
+        ? Math.max(6, srcTiles[1].left - (srcTiles[0].left + srcTiles[0].width))
+        : 10;
+      const gapY = 26;
+      const lastSrcBottom = srcTiles.length
+        ? Math.max(...srcTiles.map((t) => t.top + t.height))
+        : (warp.colRect ? warp.colRect.top : 80);
+
+      entries.forEach((item, idx) => {
+        if (assignments[idx]) return;
+        if (unusedCursor < unusedSlots.length) {
+          assignments[idx] = { src: unusedSlots[unusedCursor++], matched: false };
+        } else {
+          const row = Math.floor(synthCursor / 2);
+          const col = synthCursor % 2;
+          synthCursor++;
+          assignments[idx] = {
+            src: {
+              left: colLeft + col * (baseW + gapX),
+              top: lastSrcBottom + gapY + row * (baseH + gapY),
+              width: baseW,
+              height: baseH
+            },
+            matched: false
+          };
+        }
+      });
+
+      const cardBodies = [];
+      entries.forEach((item, idx) => {
+        const { el, rect: dst } = item;
+        const { src, matched } = assignments[idx];
+        const dx = src.left - dst.left;
+        const dy = src.top - dst.top;
+        const sx = Math.max(0.15, src.width / Math.max(1, dst.width));
+        const sy = Math.max(0.15, src.height / Math.max(1, dst.height));
+        el.style.transition = 'none';
+        el.style.transformOrigin = 'top left';
+        el.style.transform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+        el.style.willChange = 'transform, opacity';
+        el.style.opacity = matched ? '1' : '0.22';
+        if (matched) el.style.zIndex = '4';
+        remember(el);
+
+        if (el.classList.contains('recipe-card')) {
+          const body = el.querySelector('.recipe-card-body');
+          if (body) {
+            body.style.transition = 'none';
+            body.style.opacity = '0';
+            cardBodies.push(body);
+            remember(body);
+          }
+        }
+      });
+
+      chromeEls.forEach((el) => {
+        el.style.transition = 'none';
+        el.style.opacity = '0';
+        remember(el);
+      });
+
+      // Flush inverse state once
+      void bar.offsetWidth;
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (warp.titleRect) {
+            h1.style.transition = 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1)';
+            h1.style.transform = '';
+          }
+          if (rule && warp.headRect) {
+            rule.style.transition = 'transform 480ms cubic-bezier(0.22, 1, 0.36, 1), background-color 420ms ease';
+            rule.style.transform = '';
+            rule.style.backgroundColor = '';
+          }
+          if (ctrls) {
+            ctrls.style.transition = 'opacity 320ms ease 110ms, transform 380ms cubic-bezier(0.22, 1, 0.36, 1) 110ms';
+            ctrls.style.opacity = '1';
+            ctrls.style.transform = '';
+          }
+          entries.forEach((item, idx) => {
+            const { matched } = assignments[idx];
+            const delay = matched ? 0 : Math.min(90, idx * 10);
+            item.el.style.transition = `transform 500ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms, opacity 340ms ease ${delay}ms`;
+            item.el.style.transform = '';
+            item.el.style.opacity = '1';
+          });
+          cardBodies.forEach((body) => {
+            body.style.transition = 'opacity 280ms ease 150ms';
+            body.style.opacity = '1';
+          });
+          chromeEls.forEach((el) => {
+            el.style.transition = 'opacity 320ms ease 120ms';
+            el.style.opacity = '1';
+          });
+
+          setTimeout(() => {
+            touched.forEach((el) => {
+              el.style.transform = '';
+              el.style.transformOrigin = '';
+              el.style.transition = '';
+              el.style.opacity = '';
+              el.style.willChange = '';
+              el.style.zIndex = '';
+              el.style.backgroundColor = '';
+            });
+          }, 660);
+        });
+      });
+    })();
+  </script>
+  {{- end }}
 </body>
 </html>

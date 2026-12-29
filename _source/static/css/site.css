@@ -118,9 +118,9 @@ a:hover { color: var(--accent); }
   .theme-btn { width: 28px; height: 28px; margin-left: 0.15rem; }
 }
 
-main { flex: 1; padding: 2.5rem 0 4rem; }
+main { flex: 1; padding: 1.5rem 0 3.5rem; }
 body.is-home main { padding: 1.5rem 0 2.5rem; }
-body.is-home .site-footer { padding-bottom: max(4.75rem, calc(4.25rem + env(safe-area-inset-bottom))); }
+.site-footer { padding-bottom: max(4.75rem, calc(4.25rem + env(safe-area-inset-bottom))); }
 
 .home-rail {
   position: fixed;
@@ -208,6 +208,11 @@ body.is-home .site-footer { padding-bottom: max(4.75rem, calc(4.25rem + env(safe
   color: var(--text);
 }
 
+.home-rail-nav a.active {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .home-rail-actions .theme-btn {
   width: 28px;
   height: 28px;
@@ -216,26 +221,31 @@ body.is-home .site-footer { padding-bottom: max(4.75rem, calc(4.25rem + env(safe
 }
 
 @media (max-width: 639px) {
-  body.is-home main { padding-top: 1.15rem; }
+  main { padding-top: 1.15rem; }
   .home-rail {
-    gap: 0.55rem;
+    gap: 0.52rem;
     padding: 0.32rem 0.5rem 0.32rem 0.36rem;
   }
-  .home-rail-avatar { width: 30px; height: 30px; }
+  .home-rail-avatar { width: 28px; height: 28px; }
   .home-rail-name { font-size: 0.8rem; letter-spacing: 0.09em; }
-  .home-rail-actions a { font-size: 0.82rem; }
+  a.home-rail-name { display: none; }
+  .home-rail-actions { margin-left: 0.1rem; gap: 0.48rem; }
+  .home-rail-actions a { font-size: 0.8rem; }
 }
 
 @media (min-width: 1180px) {
-  body.is-home main {
+  main {
     margin-left: 96px;
     padding: 1.5rem 0 3.5rem;
   }
-  body.is-home .wrap {
+  .wrap {
     max-width: 1320px;
     padding: 0 1.75rem;
   }
-  body.is-home .site-footer {
+  .wrap-narrow {
+    max-width: 780px;
+  }
+  .site-footer {
     margin-left: 96px;
     padding-bottom: 1.5rem;
   }
@@ -657,9 +667,9 @@ dialog.lightbox::backdrop {
   }
   .col-head {
     margin: 0;
-    padding: 0.6rem 0.35rem 0.5rem;
-    height: auto;
-    align-items: baseline;
+    padding: 0 0.2rem;
+    height: 26px;
+    align-items: center;
     border-radius: 0;
     border: 0;
     border-bottom: 1px solid var(--accent);
@@ -679,7 +689,54 @@ dialog.lightbox::backdrop {
   .home-col:focus-within .col-head {
     opacity: 1;
     transform: translateY(0);
+    pointer-events: none;
+  }
+  .home-col:hover .col-head h2,
+  .home-col:focus-within .col-head h2,
+  .home-col:hover .col-head > a,
+  .home-col:focus-within .col-head > a,
+  .home-col:hover .col-head .col-links,
+  .home-col:focus-within .col-head .col-links {
     pointer-events: auto;
+  }
+  .home-col-body > .col-group-break:first-child {
+    position: relative;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .home-col-body > .col-group-break:first-child span {
+    pointer-events: auto;
+    padding: 0.15rem 0.55rem;
+    line-height: 1;
+  }
+  .home-col-body > .col-group-break:first-child::before,
+  .home-col-body > .col-group-break:first-child::after {
+    transition: opacity 140ms ease;
+  }
+  .home-col:hover .home-col-body > .col-group-break:first-child::before,
+  .home-col:hover .home-col-body > .col-group-break:first-child::after,
+  .home-col:focus-within .home-col-body > .col-group-break:first-child::before,
+  .home-col:focus-within .home-col-body > .col-group-break:first-child::after {
+    opacity: 0;
+  }
+}
+
+@media (hover: hover) and (min-width: 960px) and (max-width: 1240px) {
+  .col-head h2 {
+    font-size: 0.94rem;
+  }
+  .col-head a {
+    font-size: 0.76rem;
+  }
+  .col-links {
+    gap: 0.28rem;
+  }
+  .home-col[data-vt-section="travel-photos"] .home-col-body > .col-group-break:first-child span {
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .home-col[data-vt-section="travel-photos"]:hover .home-col-body > .col-group-break:first-child span,
+  .home-col[data-vt-section="travel-photos"]:focus-within .home-col-body > .col-group-break:first-child span {
+    transform: translateX(-26px);
   }
 }
 
@@ -689,7 +746,10 @@ dialog.lightbox::backdrop {
   .col-arrow,
   .home-rail-avatar-link,
   .home-rail-avatar,
-  .col-head a {
+  .col-head a,
+  .home-col-body > .col-group-break:first-child::before,
+  .home-col-body > .col-group-break:first-child::after,
+  .home-col[data-vt-section="travel-photos"] .home-col-body > .col-group-break:first-child span {
     transition: none;
   }
 }
@@ -1092,8 +1152,191 @@ a.col-group-break:hover {
   line-height: 1.3;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease;
+}
+
+/* Flush translucent section header matching homepage column strips */
+.section-bar {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  margin: 0 0 1.25rem;
+  padding: 0.55rem 0.25rem 0.65rem;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 82%, transparent), color-mix(in srgb, var(--bg) 62%, transparent));
+  backdrop-filter: blur(14px) saturate(1.25);
+  -webkit-backdrop-filter: blur(14px) saturate(1.25);
+}
+
+.section-bar-inner {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.85rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+.section-bar-title {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  margin: 0;
+  line-height: 1.15;
+}
+
+.section-bar-rule {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+
+.section-bar-controls {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.bar-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0.15rem 0;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 150ms ease;
+}
+
+.bar-tab:hover {
+  color: var(--text);
+}
+
+.bar-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+.bar-tab.active {
+  color: var(--accent);
+}
+
+.bar-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.68rem;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 999px;
+}
+
+.bar-tab.bar-toggle.active::after {
+  display: none;
+}
+
+.bar-sep {
+  width: 1px;
+  height: 0.85rem;
+  background: var(--border);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  .section-bar {
+    padding: 0.45rem 0 0.55rem;
+    margin-bottom: 1rem;
+  }
+  .section-bar-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.55rem;
+  }
+  .section-bar-controls {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0.55rem;
+    max-width: 100%;
+    padding-bottom: 0.1rem;
+  }
+  .section-bar-controls .bar-tab {
+    font-size: 0.78rem;
+  }
+  .bar-toggle-count {
+    display: none;
+  }
+  .section-bar-controls::-webkit-scrollbar {
+    display: none;
+  }
+  .bar-tab.active::after {
+    bottom: 0;
+    height: 1.5px;
+  }
+}
+
+/* Homepage departure for real-entry FLIP warp */
+.home-col.is-exiting-left,
+.home-col.is-exiting-right,
+.site-footer.is-exiting {
+  pointer-events: none;
+}
+
+.home-col.is-exiting-left {
+  transform: translateX(-64px);
+  opacity: 0;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+}
+
+.home-col.is-exiting-right {
+  transform: translateX(64px);
+  opacity: 0;
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 150ms ease;
+}
+
+.home-col.is-warp-source .col-head {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: none;
+}
+
+.home-col.is-warp-source .col-head > a,
+.home-col.is-warp-source .col-head .col-links,
+.home-col.is-warp-source .col-group-break {
+  opacity: 0;
+  transition: opacity 130ms ease;
+}
+
+.site-footer.is-exiting {
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
 @media print {
-  .topbar, .site-footer, .recipe-tools { display: none; }
+  .topbar, .home-rail, .site-footer, .recipe-tools { display: none; }
+  main { margin-left: 0; padding: 0; }
   :root { --bg: #fff; --text: #111; --surface: #fff; }
   .photolist { break-inside: avoid; }
 }
